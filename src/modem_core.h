@@ -113,6 +113,11 @@ typedef struct modem_config {
   char dial_type;
   char last_dial_type;
   int memory_dial;
+  // KiloBaud 2026-12-29. Separate persistent settings from live line state.
+  int dtr_mode, speaker_mode, speaker_volume, flow_mode, startup_profile;
+  const char *profile_path;
+  struct kb_settings *settings;
+  struct kb_profiles *profiles;
   // modem config
   int connect_response;
   int response_code_level;
@@ -125,6 +130,7 @@ typedef struct modem_config {
   char crlf[3];
 } modem_config;
 
+int kb_set_flow(modem_config *cfg, int mode);
 void kb_flush_escape(modem_config *cfg);
 void kb_hangup_silent(modem_config *cfg);
 void mdm_init(void);

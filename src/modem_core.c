@@ -5,6 +5,9 @@
 #include "phone_book.h"
 #include "debug.h"
 #include "modem_core.h"
+#include "controls.h"
+#include "settings.h"
+#include "profiles.h"
 
 char* mdm_responses[MDM_RESP_END_OF_LIST];
 
@@ -86,6 +89,8 @@ void mdm_init_config(modem_config *cfg) {
   cfg->response_code_level = 4;
   cfg->text_responses = TRUE;
   cfg->is_echo = TRUE;
+  cfg->dtr_mode = 2;
+  cfg->flow_mode = 3;
   cfg->is_cmd_mode = TRUE;
   cfg->conn_type = MDM_CONN_NONE;
   cfg->is_off_hook = FALSE;
@@ -171,8 +176,7 @@ int mdm_set_control_lines(modem_config *cfg) {
       ((state & DCE_CL_RI) != 0 ? 1 : 0)
      );
 
-  dce_set_control_lines(&cfg->dce_data, state);
-  return 0;
+  return dce_set_control_lines(&cfg->dce_data, state);
 }
 
 void mdm_write_char(modem_config *cfg, unsigned char data) {
@@ -215,8 +219,8 @@ int mdm_print_speed(modem_config *cfg) {
     char info[96];
     if (cfg->connect_response == 1) flags |= 0x2c;
     if (flags & 4) {
-      snprintf(info, sizeof(info), "%s+MCR: NONE%s+MRR: %d%s",
-               cfg->crlf, cfg->crlf, cfg->line_speed, cfg->crlf);
+      snprintf(info, sizeof(info), "%s+MCR: NONE%s%s+MRR: %d%s",
+               cfg->crlf, cfg->crlf, cfg->crlf, cfg->line_speed, cfg->crlf);
       mdm_write(cfg, (unsigned char *)info, strlen(info));
     }
     if (flags & 8) {
@@ -461,22 +465,19 @@ int mdm_parse_cmd(modem_config* cfg) {
           } else
             cmd = AT_CMD_ERR;
           break;
-      case 'I':   // Information.
+      case 'I':
+        if (kb_info(cfg, num)) cmd = AT_CMD_ERR;
         break;
-      case 'L':   // Speaker volume
-        // KiloBaud 2026-12-29: Windows sends L0 at minimum volume.
-        if(num < 0 || num > 3)
-          cmd = AT_CMD_ERR;
-        else {
-          //cfg->volume = num;
-        }
+      case AT_CMD_FLAG_EXT | 'V':
+        if (num) cmd = AT_CMD_ERR;
+        else kb_view(cfg);
         break;
-      case 'M':   // speaker settings
-        if(num > 3)
-          cmd=AT_CMD_ERR;
-        else {
-          //cfg->speaker_setting = num;
-        }
+      case 'L':
+      case 'M':
+      case AT_CMD_FLAG_EXT | 'C':
+      case AT_CMD_FLAG_EXT | 'D':
+      case AT_CMD_FLAG_EXT | 'K':
+        if (kb_control(cfg, cmd, num)) cmd = AT_CMD_ERR;
         break;
       case 'N':   // automode negotiate
         if(num > 1)
@@ -557,51 +558,11 @@ int mdm_parse_cmd(modem_config* cfg) {
           //cfg->long_disconnect = num;
         }
         break;
-      case 'Z':   // long space disconnect.
-        if(num > 1)
-          cmd = AT_CMD_ERR;
-        else {
-          // set config0 to cur_line and go.
-        }
-        break;
-      case AT_CMD_FLAG_EXT + 'C':
-        switch(num) {
-          case 0:
-            cfg->force_dcd = TRUE;
-            mdm_set_control_lines(cfg);
-            break;
-          case 1:
-            cfg->force_dcd = FALSE;
-            mdm_set_control_lines(cfg);
-            break;
-          default:
-            cmd = AT_CMD_ERR;
-            break;
-        }
-        break;
-      case AT_CMD_FLAG_EXT + 'K':
-        // flow control.
-        switch (num) {
-          case 0:
-            dce_set_flow_control(&cfg->dce_data, 0);
-            break;
-          case 3:
-            dce_set_flow_control(&cfg->dce_data, MDM_FC_RTS);
-            break;
-          case 4:
-            dce_set_flow_control(&cfg->dce_data, MDM_FC_XON);
-            break;
-          case 5:
-            dce_set_flow_control(&cfg->dce_data, MDM_FC_XON);
-            // need to add passthrough..  Not sure how.
-            break;
-          case 6:
-            dce_set_flow_control(&cfg->dce_data, MDM_FC_XON | MDM_FC_RTS);
-            break;
-          default:
-            cmd=AT_CMD_ERR;
-            break;
-        }
+      case 'Z':
+      case AT_CMD_FLAG_EXT | 'F':
+      case AT_CMD_FLAG_EXT | 'W':
+      case AT_CMD_FLAG_EXT | 'Y':
+        if (kb_profile_command(cfg, cmd, num)) cmd = AT_CMD_ERR;
         break;
       default:
         break;

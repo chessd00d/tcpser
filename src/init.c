@@ -5,9 +5,11 @@
 #include "debug.h"
 #include "phone_book.h"
 #include "init.h"
+#include "settings.h"
 
 void print_help(char* name) {
   fprintf(stderr, "Usage: %s <parameters>\n", name);
+  fprintf(stderr, "  -f   path to the KiloBaud factory configuration (all lines)\n");
   fprintf(stderr, "  -p   [ip address:]tcp port to listen on (defaults to 6400)\n");
   fprintf(stderr, "  -t   trace flags: (can be combined)\n");
   fprintf(stderr, "       'm' = modem input\n");
@@ -58,6 +60,7 @@ int init(int argc,
   char *tok;
   int dce_set = FALSE;
   int tty_set = FALSE;
+  const char *settings_path = NULL;
 
   LOG_ENTER();
   mdm_init_config(&cfg[0]);
@@ -65,7 +68,7 @@ int init(int argc,
   cfg[0].line_speed = 38400;
 
   while(opt>-1 && i < max_modem) {
-    opt=getopt(argc, argv, "p:s:S:d:v:hw:i:Il:L:t:n:a:A:c:C:N:B:T:D:Z:V");
+    opt=getopt(argc, argv, "p:s:S:d:v:hw:i:Il:L:t:n:a:A:c:C:N:B:T:D:Z:f:V");
     switch(opt) {
       case 't':
         trace_flags = log_get_trace_flags();
@@ -125,6 +128,7 @@ int init(int argc,
       case 'p':
         *ip_addr = optarg;
         break;
+      case 'f': settings_path = optarg; break;
       case 'Z': {
         char *end;
         long port = strtol(optarg, &end, 10);
@@ -208,6 +212,10 @@ int init(int argc,
     print_help(argv[0]);
   }
 
+  for (int n = 0; n < i; ++n) {
+    if (settings_path && kb_load_settings(&cfg[n], settings_path, n) != 0)
+      exit(EXIT_FAILURE);
+  }
   LOG(LOG_DEBUG, "Read configuration for %i serial port(s)", i);
 
   LOG_EXIT();

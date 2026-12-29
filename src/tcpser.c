@@ -24,7 +24,7 @@ int main(int argc, char *argv[]) {
   int modem_count;
   char *ip_addr = NULL;
 
-  char all_busy[255];
+  char all_busy[255] = {0};
   int i;
   int rc = 0;
   int sSocket = 0;
@@ -34,6 +34,7 @@ int main(int argc, char *argv[]) {
   unsigned char buf[255];
   int cSocket;
 
+  signal(SIGPIPE, SIG_IGN);
   log_init();
 
   LOG_ENTER();

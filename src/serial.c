@@ -223,6 +223,7 @@ int ser_set_control_lines(int fd, int state) {
   //status |= (state & DCE_CL_CTS ? TIOCM_RTS : 0);
   if(0 > ioctl(fd, TIOCMSET, &status)) {
     ELOG(LOG_WARN, "Could not set serial port status");
+    return -1;
   }
   return 0;
 }

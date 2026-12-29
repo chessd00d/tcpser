@@ -14,6 +14,8 @@
 #include "ip.h"
 #include "getcmd.h"
 #include "phone_book.h"
+#include "profiles.h"
+#include "controls.h"
 
 #include "bridge.h"
 
@@ -279,6 +281,10 @@ void *bridge_task(void *arg) {
     exit(-1);
   }
 
+  if (kb_profiles_start(cfg) != 0) {
+    LOG(LOG_FATAL, "Could not initialise modem profiles");
+    exit(EXIT_FAILURE);
+  }
   spawn_thread((void *)ctrl_thread, (void *)cfg, "CTRL");
   spawn_thread((void *)ip_thread, (void *)cfg, "IP");
 
@@ -430,11 +436,9 @@ void *bridge_task(void *arg) {
       res = readPipe(cfg->wp[0][0], buf, sizeof(buf) - 1);
       LOG(LOG_DEBUG, "Received %s from control line watch task", buf);
       for(int i = 0; i < res ; i++) {
-        switch (buf[0]) {
+        switch (buf[i]) {
           case MSG_DTR_DOWN:
-            // DTR drop, close any active connection and put
-            // in cmd_mode
-            mdm_disconnect(cfg, FALSE);
+            kb_dtr_down(cfg);
             break;
           default:
             break;
