@@ -1,0 +1,92 @@
+[    0.797954] intel_powerclamp: CPU does not support MWAIT
+aarch64-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r33553-be3d18fc70) 14.3.0
+Copyright (C) 2024 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+apk-tools 3.0.5, compiled for x86_64.
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/bridge.o src/bridge.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/debug.o src/debug.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/getcmd.o src/getcmd.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/ip.o src/ip.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/init.o src/init.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/modem_core.o src/modem_core.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/nvt.o src/nvt.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/serial.o src/serial.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/ip232.o src/ip232.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/util.o src/util.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/phone_book.o src/phone_book.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/tcpser.o src/tcpser.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/dce.o src/dce.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/line.o src/line.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/controls.o src/controls.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/profiles.o src/profiles.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/settings.o src/settings.c
+aarch64-openwrt-linux-musl-gcc src/bridge.o src/debug.o src/getcmd.o src/ip.o src/init.o src/modem_core.o src/nvt.o src/serial.o src/ip232.o src/util.o src/phone_book.o src/tcpser.o src/dce.o src/line.o src/controls.o src/profiles.o src/settings.o -pie -Wl,-z,relro,-z,now -lpthread -g -o tcpser
+#%SCHEMA: 676B6370
+# ADB block, size: 584, compat: 0, ver: 0
+info:
+  name: tcpser
+  version: 1.1.6_beta1-r5
+  hashes: fbb9c57b0c74e04b3afa683bb8f586f7bd1924e2
+  description: KiloBaud-Modem Hayes serial modem
+  arch: aarch64_cortex-a53
+  license: GPL-2.0-or-later
+  origin: tcpser
+  url: https://github.com/go4retro/tcpser
+  installed-size: 66 KiB
+  depends: # 2 items
+    - libc
+    - libgcc1
+paths: # 5 items
+  - acl:
+      mode: 0755
+      user: root
+      group: root
+  - name: etc
+    acl:
+      mode: 0755
+      user: root
+      group: root
+  - name: etc/tcpser
+    acl:
+      mode: 0755
+      user: root
+      group: root
+    files: # 1 items
+      - name: modem.conf
+        acl:
+          mode: 0644
+          user: root
+          group: root
+        size: 777
+        mtime: 2026-12-21 00:00:00
+        hash: 972de82e547c39d0fab2e763d8bb16347eaa5dd72a709234beeec6a459148d5f
+  - name: usr
+    acl:
+      mode: 0755
+      user: root
+      group: root
+  - name: usr/bin
+    acl:
+      mode: 0755
+      user: root
+      group: root
+    files: # 1 items
+      - name: tcpser
+        acl:
+          mode: 0755
+          user: root
+          group: root
+        size: 67400
+        mtime: 2026-12-21 00:00:00
+        hash: 7d06531d4683107193f4defdde7a582ed0ee8a47f289e38f22a107305f8ff0f8
+# data block, size: 785
+# data block, size: 67408
+24206f8224f5c12744b52ee48fb9bf76c3b0567618f9dcae05a59fa6ca71369d  tcpser.apk
+
+7b8f237e043142950edaa17d8344b200d753e9e7e78c5a2f62ee63cace2a6841  probe
+
+7d06531d4683107193f4defdde7a582ed0ee8a47f289e38f22a107305f8ff0f8  tcpser
+
+[   20.036938] reboot: Power down

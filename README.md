@@ -1,3 +1,24 @@
+# KiloBaud-Modem
+
+Local GPL-2.0-or-later fork of [Jim Brain's tcpser](https://github.com/go4retro/tcpser/tree/fe7feff4862406b277e009d14c219f5d16cf1222). The r5 candidate emulates a KiloBaud KB-56 on a 57600 bit/s serial link for the KiloBaud Internet MVP. Use 8N1, RTS/CTS and DTR. The physical link carries at most 5,760 bytes/s each way before PPP overhead.
+
+- [Checkpoint and scope](CHECKPOINT.md)
+- [Edit the identity and defaults](config/modem.conf) · [Configuration reference](docs/configuration.md)
+- [AT commands and S95](docs/commands.md) · [Line controls](docs/controls.md) · [Saved profiles](docs/profiles.md)
+- [Reproduce the disconnected VM checks](docs/reproduce.md) · [Results](results/vm.log) · [GPL v2](COPYING)
+
+The package installs `/usr/bin/tcpser` and `/etc/tcpser/modem.conf`. The simulator flag `-Z` restricts outgoing calls to one loopback port and automatically picks up the installed settings. For the example VM, the equivalent modem process is
+
+```sh
+tcpser -f /etc/tcpser/modem.conf -p 127.0.0.1:6400 -v 127.0.0.1:25232 -s 57600 -Z 7701 -n 08450796699=BUSY
+```
+
+The VM supplies its own loopback service at port 7701 and the caller speaks IP232 on port 25232. The OpenWrt service normally supplies a physical device via `-d` instead of `-v`. TCP ports stay inside the VM. The PC sees Hayes commands and serial PPP. The r5 APK is a modem development build. Existing KiloBaud Internet installers and recovery kits pin their own versions. Keep them intact. The historical binaries and installation instructions below describe upstream tcpser and do not contain these changes.
+
+---
+
+# Original upstream README
+
 ## Application
 
 TCPSER turns a PC serial port into an emulated Hayes compatible modem that 

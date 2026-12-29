@@ -1,0 +1,319 @@
+WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/targets/armsr/armv8/packages/packages.adb: No such file or directory
+WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packages/aarch64_generic/base/packages.adb: No such file or directory
+WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/targets/armsr/armv8/kmods/6.12.122-1-a239bdf48854e0057928df5473b82f3c/packages.adb: No such file or directory
+WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packages/aarch64_generic/luci/packages.adb: No such file or directory
+WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packages/aarch64_generic/packages/packages.adb: No such file or directory
+WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packages/aarch64_generic/routing/packages.adb: No such file or directory
+WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packages/aarch64_generic/telephony/packages.adb: No such file or directory
+WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packages/aarch64_generic/video/packages.adb: No such file or directory
+(1/2) Installing socat (1.8.1.3-r1)
+  Executing socat-1.8.1.3-r1.post-install
+(2/2) Installing tcpser (1.1.6_beta1-r5)
+OK: 11.0 MiB in 133 packages
+7d06531d4683107193f4defdde7a582ed0ee8a47f289e38f22a107305f8ff0f8  /usr/bin/tcpser
+/tmp/bad:1: invalid modem setting or read error
+/tmp/bad:1: invalid modem setting or read error
+/tmp/bad:1: invalid modem setting or read error
+/tmp/bad:1: invalid modem setting or read error
+/tmp/bad:1: invalid modem setting or read error
+/tmp/bad:2: invalid modem setting or read error
+/tmp/bad: profile storage must differ from factory settings
+INVALID SETTINGS PASS
+ATE0 => ATE0
+OK
+
+ATI =>
+KiloBaud KB-56
+OK
+
+ATI4 =>
+KiloBaud Internet Systems
+OK
+
+AT&FE0V1&C1&D2S95=47S0=0 =>
+OK
+
+ATS7=60L0M1&K3N1X3 =>
+OK
+
+ATS95? =>
+047
+OK
+
+ATS0? =>
+000
+OK
+
+ATS7? =>
+060
+OK
+
+ATS95=256 =>
+ERROR
+
+ATS95= =>
+ERROR
+
+ATS31? =>
+ERROR
+
+ATS96=0 =>
+ERROR
+
+ATS95? =>
+047
+OK
+
+ATL0M0L1M1L2M2L3M3 =>
+OK
+
+ATL4 =>
+ERROR
+
+ATM4 =>
+ERROR
+
+AT&D4 =>
+ERROR
+
+AT&C2 =>
+ERROR
+
+AT&F2 =>
+ERROR
+
+AT&V1 =>
+ERROR
+
+ATI8 =>
+ERROR
+
+ATS95=255S95? =>
+255
+OK
+
+ATS95=47 =>
+OK
+
+AT&K0&K4&K5&K6&K3&K3 =>
+OK
+
+AT&K2 =>
+ERROR
+
+ATQ1 =>
+ATQ0V0 =>
+0
+
+ATV1 =>
+OK
+
+ATH =>
+OK
+
+ATO =>
+NO CARRIER
+
+ATDT0845 079 6699 =>
+BUSY
+
+ATDT01865123123 =>
++MCR: NONE
+
++MRR: 57600
+
++ER: NONE
+
++DR: NONE
+
+CONNECT 57600
+
+WINDOWS S95 AND RESULT ORDER PASS
+ATS95=0S12=10 =>
+OK
+
+ATDT01865123123 =>
+CONNECT 57600
+
+ATO =>
+CONNECT 57600
+
+ATH0 =>
+OK
+
+BINARY ESCAPE RESUME HANGUP PASS
+ATS2=255 =>
+OK
+
+ATDT01865123123 =>
+CONNECT 57600
+
+ATS2=43 =>
+OK
+
+ATDT01865123123 =>
+CONNECT 57600
+
+SHORT DTR PULSE PASS
+AT&D0 =>
+OK
+
+ATDT01865123123 =>
+CONNECT 57600
+
+AT&D1 =>
+OK
+
+ATO =>
+CONNECT 57600
+
+AT&D3 =>
+OK
+
+ATO =>
+CONNECT 57600
+
+ATE0 => ATE0
+OK
+
+ATS12? =>
+050
+OK
+
+AT&C0 =>
+OK
+
+AT&C1 =>
+OK
+
+DTR MODES AND CARRIER PASS
+ATS95=3&W0 =>
+OK
+
+ATS95=47L0M3&D1&W1&Y1 =>
+OK
+
+AT&W1&Y1 =>
+OK
+
+AT&FE0 =>
+OK
+
+ATS95? =>
+000
+OK
+
+ATZ1 =>
+OK
+
+
+ACTIVE PROFILE
+E0 L0 M3 Q0 V1 W0 X4
+&C1 &D1 &K3 &Y1
+S00:000 S01:000 S02:043 S03:013
+S04:010 S05:008 S06:002 S07:050
+S08:002 S09:006 S10:014 S11:095
+S12:050 S13:000 S14:000 S15:000
+S16:000 S17:000 S18:000 S19:000
+S20:000 S21:000 S22:000 S23:000
+S24:000 S25:000 S26:000 S27:000
+S28:000 S29:000 S30:000 S95:047
+OK
+
+AT&W2 =>
+ERROR
+
+AT&Y2 =>
+ERROR
+
+ATZ2 =>
+ERROR
+
+SAVE RECALL DISPLAY PASS
+Terminated
+ATS95? =>
+047
+OK
+
+ATI =>
+Edited KB-56
+OK
+
+ATZ0 =>
+OK
+
+ATS95? =>
+003
+OK
+
+AT&FE0 =>
+OK
+
+ATS95? =>
+000
+OK
+
+RESTART AND IDENTITY PASS
+Terminated
+2026-12-29 21:38:32:281473461562128:WARN:Invalid modem profiles in /etc/tcpser/profile-0.bin, using factory settings
+ATE0 => ATE0
+OK
+
+ATS95? =>
+000
+OK
+
+DAMAGED PROFILE FALLBACK PASS
+Terminated
+2026/12/29 21:38:33 socat[880] W exiting on signal 15
+Using interface ppp710
+Connect: ppp710 <--> /dev/pts/1
+PAP peer authentication succeeded for demo
+Peer demo authenticated with PAP
+local  IP address 10.66.7.1
+remote IP address 10.66.7.10
+Using interface retro
+Connect: retro <--> /dev/pts/0
+ATE0 => ATE0
+OK
+
+AT&FE0V1&C1&D2S95=47S0=0 =>
+OK
+
+ATS7=60L0M1&K3N1X3 =>
+OK
+
+ATDT01865123123 =>
++MCR: NONE
+
++MRR: 57600
+
++ER: NONE
+
++DR: NONE
+
+CONNECT 57600
+
+Remote message: Login ok
+PAP authentication succeeded
+local  IP address 10.66.7.10
+remote IP address 10.66.7.1
+PAP peer authentication succeeded for demo
+    inet 10.66.7.1 peer 10.66.7.10/32 scope global ppp710
+3 packets transmitted, 3 packets received, 0% packet loss
+Using interface ppp710
+Connect: ppp710 <--> /dev/pts/1
+PAP peer authentication succeeded for demo
+Peer demo authenticated with PAP
+local  IP address 10.66.7.1
+remote IP address 10.66.7.10
+LCP terminated by peer (User request)
+Connect time 0.2 minutes.
+Sent 252 bytes, received 252 bytes.
+Terminating on signal 15
+Modem hangup
+Connection terminated.
+DIAL PAP IPCP PING CLEANUP PASS
+Terminated
+KILOBAUD VM PASS
+[   40.481246] reboot: Power down

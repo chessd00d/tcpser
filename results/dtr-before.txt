@@ -1,0 +1,5 @@
+Excerpt from the failed diagnostic run before synchronous IP232 DTR handling.
+FAIL line 158: !carrier && !strcmp(reply,"\r\nNO CARRIER\r\n"), reply []
+2026-12-29 21:35:52:281473103649552:DEBUG:Virtual DTR line down
+2026-12-29 21:35:53:281473103649552:DEBUG:Initial Break Delay detected
+2026-12-29 21:35:54:281473103649552:INFO:No ip232 socket data read, assume closed peer
