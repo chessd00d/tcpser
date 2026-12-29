@@ -182,9 +182,12 @@ int ser_set_flow_control(int fd, int status) {
     ELOG(LOG_FATAL, "Could not get serial port attributes");
     return -1;
   }
-  // turn all off.
-  tio.c_cflag &= ~(IXON | IXOFF | CRTSCTS);
-  tio.c_cflag |= status;
+  tio.c_cflag = (tio.c_cflag & ~CRTSCTS) | (status & CRTSCTS);
+  tio.c_iflag = (tio.c_iflag & ~(IXON | IXOFF)) | (status & (IXON | IXOFF));
+  if (status & (IXON | IXOFF)) {
+    tio.c_cc[VSTART] = 0x11;
+    tio.c_cc[VSTOP] = 0x13;
+  }
   if(0 != tcsetattr(fd, TCSANOW, &tio)) {
     ELOG(LOG_FATAL,"Could not set serial port attributes");
     return -1;
