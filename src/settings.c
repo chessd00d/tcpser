@@ -15,7 +15,7 @@ struct keys_seen {
   unsigned char identity[8];
   unsigned char profile;
   unsigned char reg[S_REG_MAX_ARRAY_SIZE];
-  unsigned char option[11];
+  unsigned char option[13];
 };
 
 /* A small decimal parser shared by register keys and byte-sized settings. */
@@ -103,6 +103,8 @@ static int parse_setting(modem_config *c, char *key, int line, struct keys_seen 
     {"flow",    &c->flow_mode,           6, 0},
     {"volume",  &c->speaker_volume,      3, 0},
     {"speaker", &c->speaker_mode,        3, 0},
+    {"exclusive", &c->dce_data.exclusive, 1, 0},
+    {"diagnostics", &c->dce_data.diagnostics, 1, 0},
     {"startup", &c->startup_profile,     1, 0},
   };
   _Static_assert(sizeof(seen->option) == sizeof(options)/sizeof(options[0]),

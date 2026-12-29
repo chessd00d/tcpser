@@ -1,4 +1,4 @@
-"""Make a private r5 development archive after both disconnected VM checks."""
+"""Make a private r6 development archive after both disconnected VM checks."""
 from pathlib import Path
 import hashlib, os, zipfile
 
@@ -16,16 +16,21 @@ log=Path('results/build.log').read_text()
 vm=Path('results/vm.log').read_text()
 binary=digest(Path('build/tcpser'))
 assert digest(apk) in log and binary in log and binary in vm
-assert 'KILOBAUD VM PASS' in vm.splitlines()
+repeat = Path('results/repeat.txt').read_text()
+for name in ('build/tcpser.apk', 'build/tcpser', 'results/inputs.sha256'):
+    assert digest(Path(name))+'  '+name in repeat.splitlines(), name
+for marker in ('OWNERSHIP', 'TTY STATUS', 'IP232 COUNTERS', 'WINDOWS DIAGNOSTICS', 'STATUS', 'STATUS DISABLED', 'KILOBAUD VM'):
+    assert marker+' PASS' in vm.splitlines()
+assert '1.1.6_beta1-r6' in log
 files=[Path(name) for name in ('Makefile','README.md','COPYING','CHECKPOINT.md','CHANGES')]
 for pattern in ('src/*.[ch]','docs/*.md','config/*.conf','tests/*.py','tests/*.c','tests/*.sh',
                 'results/*.log','results/*.txt','results/*.sha256'):
     files.extend(Path('.').glob(pattern))
 items={p.as_posix():p.read_bytes() for p in files}
-items['tcpser-1.1.6_beta1-r5.apk']=apk.read_bytes()
+items['tcpser-1.1.6_beta1-r6.apk']=apk.read_bytes()
 items['SHA256SUMS']=''.join(hashlib.sha256(data).hexdigest()+'  '+key+'\n'
                             for key,data in sorted(items.items())).encode()
-out=Path('dist/KiloBaud-Modem-r5-vm.zip')
+out=Path('dist/KiloBaud-Modem-r6-vm.zip')
 out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out,'w') as z:
     for name,data in sorted(items.items()):

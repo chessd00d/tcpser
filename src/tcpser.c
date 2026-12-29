@@ -11,6 +11,7 @@
 #include "bridge.h"
 #include "debug.h"
 #include "init.h"
+#include "ownership.h"
 #include "ip.h"
 #include "modem_core.h"
 #include "phone_book.h"
@@ -49,6 +50,13 @@ int main(int argc, char *argv[]) {
   signal(SIGIO, SIG_IGN); /* Some Linux variant term on SIGIO by default */
 
   modem_count = init(argc, argv, cfg, MAX_MODEMS, &ip_addr, all_busy, sizeof(all_busy));
+  int exclusive_tty = 0;
+  for (i = 0; i < modem_count; i++)
+    if (!cfg[i].dce_data.is_ip232 && cfg[i].dce_data.exclusive) exclusive_tty = 1;
+  if (exclusive_tty && kb_ownership_signals() < 0) {
+    LOG(LOG_FATAL, "Could not initialise serial ownership cleanup");
+    return EXIT_FAILURE;
+  }
   sSocket = ip_init_server_conn(ip_addr, 6400);
   if(-1 == sSocket) {
     ELOG(LOG_FATAL, "Could not listen on %s", ip_addr);

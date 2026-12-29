@@ -9,6 +9,7 @@
 #include "debug.h"
 
 #include "serial.h"
+#include "ownership.h"
 
 int ser_get_bps_const(int speed) {
   int bps_rate = 0;
@@ -114,7 +115,7 @@ int ser_get_bps_const(int speed) {
       break;
 #endif /* B0 */
     default:
-      ELOG(LOG_FATAL, "Unknown baud rate"); 
+      LOG(LOG_FATAL, "Unknown baud rate %d", speed);
       bps_rate = -1;
   }
   LOG_EXIT();
@@ -123,58 +124,60 @@ int ser_get_bps_const(int speed) {
 }
 
 int ser_init_conn(char *tty, int speed) {
-  int fd = -1;
-  struct termios tio;
-  int bps_rate = 0;
+  return ser_init_conn_ex(tty, speed, 1);
+}
 
-  LOG_ENTER();
+int ser_close_conn(int fd) {
+  return kb_close_tty(fd);
+}
 
-  bps_rate = ser_get_bps_const(speed);
-
-  if(bps_rate > -1) {
-    /* open the device to be non-blocking (read will return immediatly) */
-    LOG(LOG_INFO, "Opening serial device %s at speed %d", tty, speed);
-
-    fd = open(tty, O_RDWR | O_NOCTTY | O_NONBLOCK);
-
-    if (fd <0) {
-      ELOG(LOG_FATAL, "TTY %s could not be opened", tty); 
-    } else {
-      LOG(LOG_INFO, "Opened serial device %s at speed %d as fd %d", tty, speed, fd);
-
-      /* Make the file descriptor asynchronous (the manual page says only 
-         O_APPEND and O_NONBLOCK, will work with F_SETFL...) */
-      fcntl(fd, F_SETFL, FASYNC);
-
-      if (0 != tcgetattr(fd, &tio)) {
-        ELOG(LOG_FATAL, "Could not get serial port attributes");
-        return -1;
-      }
-
-      // leave CRTSCTS off when building for Windows on Rapsberry Pi...
-      // https://github.com/driver1998/tcpser
-#ifdef WIN_RPI
-      tio.c_cflag = CS8 | CLOCAL | CREAD;
-#else
-      tio.c_cflag = CS8 | CLOCAL | CREAD | CRTSCTS;
-#endif
-      tio.c_iflag = IGNBRK;
-      tio.c_oflag = 0;
-      tio.c_lflag = 0;
-      cfsetispeed(&tio, bps_rate);
-      cfsetospeed(&tio, bps_rate);
-
-      tio.c_cc[VMIN] = 1;
-      tio.c_cc[VTIME] = 0;
-
-      tcflush(fd, TCIFLUSH);
-      tcsetattr(fd, TCSANOW, &tio);
-      LOG(LOG_INFO, "serial device configured");
-    }
+int ser_init_conn_ex(const char *tty, int speed, int exclusive) {
+  struct termios original, tio;
+  int bps_rate = ser_get_bps_const(speed);
+  if (bps_rate < 0) {
+    errno = EINVAL;
+    return -1;
   }
 
-  LOG_EXIT();
+  LOG(LOG_INFO, "Opening serial device %s at speed %d", tty, speed);
+  int fd = kb_open_tty(tty, exclusive);
+  if (fd < 0) {
+    int error = errno;
+    ELOG(LOG_FATAL, "TTY %s could not be opened", tty);
+    errno = error;
+    return -1;
+  }
+  if (fcntl(fd, F_SETFL, FASYNC) < 0 || tcgetattr(fd, &original) < 0)
+    goto fail;
+  tio = original;
+  tio.c_cflag = CS8 | CLOCAL | CREAD;
+#ifndef WIN_RPI
+  tio.c_cflag |= CRTSCTS;
+#endif
+  tio.c_iflag = IGNBRK;
+  tio.c_oflag = 0;
+  tio.c_lflag = 0;
+  tio.c_cc[VMIN] = 1;
+  tio.c_cc[VTIME] = 0;
+  if (cfsetispeed(&tio, bps_rate) < 0 || cfsetospeed(&tio, bps_rate) < 0 ||
+      tcsetattr(fd, TCSANOW, &tio) < 0) goto fail;
+  if (tcflush(fd, TCIFLUSH) < 0) {
+    int error = errno;
+    tcsetattr(fd, TCSANOW, &original);
+    errno = error;
+    goto fail;
+  }
+  LOG(LOG_INFO, "Configured serial device %s at speed %d as fd %d", tty, speed, fd);
   return fd;
+
+fail: {
+    int error = errno;
+    ser_close_conn(fd);
+    errno = error;
+    ELOG(LOG_FATAL, "Could not initialise serial device %s", tty);
+    errno = error;
+    return -1;
+  }
 }
 
 int ser_set_flow_control(int fd, int status) {

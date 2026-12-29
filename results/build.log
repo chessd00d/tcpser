@@ -1,4 +1,4 @@
-[    0.797954] intel_powerclamp: CPU does not support MWAIT
+[    0.710495] intel_powerclamp: CPU does not support MWAIT
 aarch64-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r33553-be3d18fc70) 14.3.0
 Copyright (C) 2024 Free Software Foundation, Inc.
 This is free software; see the source for copying conditions.  There is NO
@@ -22,19 +22,21 @@ aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -s
 aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/controls.o src/controls.c
 aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/profiles.o src/profiles.c
 aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/settings.o src/settings.c
-aarch64-openwrt-linux-musl-gcc src/bridge.o src/debug.o src/getcmd.o src/ip.o src/init.o src/modem_core.o src/nvt.o src/serial.o src/ip232.o src/util.o src/phone_book.o src/tcpser.o src/dce.o src/line.o src/controls.o src/profiles.o src/settings.o -pie -Wl,-z,relro,-z,now -lpthread -g -o tcpser
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/ownership.o src/ownership.c
+aarch64-openwrt-linux-musl-gcc -Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong   -c -o src/status.o src/status.c
+aarch64-openwrt-linux-musl-gcc src/bridge.o src/debug.o src/getcmd.o src/ip.o src/init.o src/modem_core.o src/nvt.o src/serial.o src/ip232.o src/util.o src/phone_book.o src/tcpser.o src/dce.o src/line.o src/controls.o src/profiles.o src/settings.o src/ownership.o src/status.o -pie -Wl,-z,relro,-z,now -lpthread -g -o tcpser
 #%SCHEMA: 676B6370
 # ADB block, size: 584, compat: 0, ver: 0
 info:
   name: tcpser
-  version: 1.1.6_beta1-r5
-  hashes: fbb9c57b0c74e04b3afa683bb8f586f7bd1924e2
+  version: 1.1.6_beta1-r6
+  hashes: a5b37d8a128ba80b20a16d77080bc06305443bad
   description: KiloBaud-Modem Hayes serial modem
   arch: aarch64_cortex-a53
   license: GPL-2.0-or-later
   origin: tcpser
   url: https://github.com/go4retro/tcpser
-  installed-size: 66 KiB
+  installed-size: 130 KiB
   depends: # 2 items
     - libc
     - libgcc1
@@ -59,9 +61,9 @@ paths: # 5 items
           mode: 0644
           user: root
           group: root
-        size: 777
+        size: 871
         mtime: 2026-12-21 00:00:00
-        hash: 972de82e547c39d0fab2e763d8bb16347eaa5dd72a709234beeec6a459148d5f
+        hash: e7e380f5114e6f6bd8b7ee05f5a02d452f8d7683d0f6ddd21e2fd06fef5112ea
   - name: usr
     acl:
       mode: 0755
@@ -78,15 +80,19 @@ paths: # 5 items
           mode: 0755
           user: root
           group: root
-        size: 67400
+        size: 133016
         mtime: 2026-12-21 00:00:00
-        hash: 7d06531d4683107193f4defdde7a582ed0ee8a47f289e38f22a107305f8ff0f8
-# data block, size: 785
-# data block, size: 67408
-24206f8224f5c12744b52ee48fb9bf76c3b0567618f9dcae05a59fa6ca71369d  tcpser.apk
+        hash: cbc52856519fd2179c22d661fa588c7cba29c5d2905663af9f27572df7ad16d3
+# data block, size: 879
+# data block, size: 133024
+6f12bc05938dc1c8189b560daec2df1d20396d015c492a76bc993dc1def7dcda  tcpser.apk
 
-7b8f237e043142950edaa17d8344b200d753e9e7e78c5a2f62ee63cace2a6841  probe
+b22b684d58d38779c98bc04a138f9ac75ba346b639485dfaf49b43c7d929925e  probe
 
-7d06531d4683107193f4defdde7a582ed0ee8a47f289e38f22a107305f8ff0f8  tcpser
+cbc52856519fd2179c22d661fa588c7cba29c5d2905663af9f27572df7ad16d3  tcpser
 
-[   20.036938] reboot: Power down
+2353abfb25f2ea75485389916a939b7def93e93a860e66cb7e3cfca5b22f21ad  ownership
+
+8bf298b7937d47c0ae9d7a5eb2b2a6884f9384371ce3b95061e9998684af8526  ttycheck
+
+[   35.195712] reboot: Power down

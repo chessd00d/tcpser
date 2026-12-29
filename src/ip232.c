@@ -1,4 +1,5 @@
 // Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
+#include <errno.h>
 #include <sys/socket.h>   // for recv...
 #include <stdlib.h>       // for exit...
 #include <sys/file.h>
@@ -139,40 +140,42 @@ int ip232_set_control_lines(dce_config *cfg, int state) {
   return 0;
 }
 
-int ip232_write(dce_config *cfg, unsigned char* data, int len) {
-  int retval;
-  int i = 0;
-  int double_iac = FALSE;
+// Count only complete DTE octets accepted by the virtual transport.
+// Keep escaped FF pairs in one chunk. IP232 control frames bypass this path.
+int ip232_write(dce_config *cfg, unsigned char *data, int len) {
   unsigned char text[1024];
-  int text_len = 0;
-
+  int sent = 0;
   log_trace(TRACE_MODEM_OUT, data, len);
-  retval = len;
-  if (cfg->is_connected) {
-    while(i < len) {
-      if (double_iac) {
-        text[text_len++] = 255;
-        double_iac = FALSE;
-        i++;
-      } else {
-        if(255 == data[i]) {
-          text[text_len++] = 255;
-          double_iac = TRUE;
-        } else {
-          text[text_len++] = data[i++];
+  if (!cfg->is_connected) return 0;
+  while (sent < len) {
+    int next = sent;
+    size_t used = 0;
+    while (next < len && used + 1 < sizeof(text)) {
+      unsigned char byte = data[next++];
+      text[used++] = byte;
+      if (byte == 255) text[used++] = byte;
+    }
+    size_t written = 0;
+    while (written < used) {
+      ssize_t n = write(cfg->ofd, text + written, used - written);
+      if (n < 0 && errno == EINTR) continue;
+      if (n <= 0) {
+        // Account for complete octets only, even if the last FF was split.
+        size_t end = 0;
+        int partial = sent;
+        while (end < written) {
+          end += data[partial] == 255 ? 2 : 1;
+          if (end <= written) partial++;
         }
+        atomic_fetch_add_explicit(&cfg->tx_bytes, partial - sent, memory_order_relaxed);
+        return partial ? partial : (int)n;
       }
-
-      if(text_len == sizeof(text)) {
-        retval = write(cfg->ofd, text, text_len);
-        text_len = 0;
-      }
+      written += (size_t)n;
     }
-    if(text_len) {
-      retval = write(cfg->ofd, text, text_len);
-    }
+    atomic_fetch_add_explicit(&cfg->tx_bytes, next - sent, memory_order_relaxed);
+    sent = next;
   }
-  return retval;
+  return sent;
 }
 
 int ip232_read(dce_config *cfg, unsigned char *data, int len) {

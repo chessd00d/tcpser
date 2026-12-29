@@ -1,3 +1,4 @@
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later.
 #ifndef SERIAL_H
 #define SERIAL_H 1
 
@@ -8,6 +9,8 @@
 
 int ser_get_bps_const(int speed);
 int ser_init_conn(char *tty, int speed);
+int ser_init_conn_ex(const char *tty, int speed, int exclusive);
+int ser_close_conn(int fd);
 int ser_set_flow_control(int fd, int status);
 int ser_get_control_lines(int fd);
 int ser_set_control_lines(int fd, int state);

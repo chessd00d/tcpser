@@ -3,7 +3,7 @@
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
-mkdir -p /tmp/run /tmp/lock /tmp/log /dev/pts /var/run/ubus /var/state
+mkdir -p /var/lock /tmp/run /tmp/lock /tmp/log /dev/pts /var/run/ubus /var/state
 mount -t devpts -o ptmxmode=0666 devpts /dev/pts
 echo aarch64_cortex-a53 >>/etc/apk/arch
 ip link set lo up
@@ -15,6 +15,9 @@ procd -S >/tmp/procd.log 2>&1 &
 sleep 2
 apk --no-network --no-progress add --allow-untrusted --force-non-repository /test/socat*.apk /tcpser.apk
 sha256sum /usr/bin/tcpser
+tcpser -V | grep -F 'KiloBaud-Modem r6'
+/ownership
+/ttycheck
 config=/etc/tcpser/modem.conf
 start() {
     if [ "$1" = default ]; then set --; else set -- -f "$1"; fi
@@ -27,7 +30,7 @@ stop() {
     kill "$modem"
     wait "$modem" || :
 }
-for bad in 's95=256' 's32=0' 'startup=2' 'unknown=0' 'flow=1'; do
+for bad in 's95=256' 's32=0' 'startup=2' 'unknown=0' 'flow=1' 'diagnostics=2' 'exclusive=-1' 'exclusive=2'; do
     echo "$bad" >/tmp/bad
     if tcpser -f /tmp/bad -v 127.0.0.1:25232 -Z 7701; then exit 11; fi
 done
@@ -39,6 +42,10 @@ echo 'INVALID SETTINGS PASS'
 socat TCP4-LISTEN:7701,bind=127.0.0.1,reuseaddr,fork EXEC:/bin/cat &
 echo_pid=$!
 cp "$config" /tmp/factory
+sed 's/^diagnostics=.*/diagnostics=0/;s/^exclusive=.*/exclusive=0/;s|^profile_path=.*|profile_path=|' "$config" >/tmp/disabled
+start /tmp/disabled
+/probe disabled
+stop
 start default
 /probe main
 stop

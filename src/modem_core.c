@@ -1,6 +1,7 @@
 // Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 #include <unistd.h>
 #include <stdlib.h>       // for atoi
+#include <strings.h>
 
 #include "getcmd.h"
 #include "phone_book.h"
@@ -9,6 +10,7 @@
 #include "controls.h"
 #include "settings.h"
 #include "profiles.h"
+#include "status.h"
 
 char* mdm_responses[MDM_RESP_END_OF_LIST];
 
@@ -349,6 +351,32 @@ void kb_hangup_silent(modem_config *cfg) {
   cfg->send_responses = saved;
 }
 
+/* Windows modem diagnostics use standalone identity and data-class probes.
+ * Return 0 for unrelated commands so the ordinary dial parser retains '+'. */
+static int diagnostic_query(modem_config *cfg, const char *s, int n) {
+  static const struct { const char *key; int slot; } ids[] = {
+    {"+GMI", 4}, {"+GMM", 0}, {"+GMR", 3}
+  };
+  for (size_t i = 0; i < sizeof(ids)/sizeof(ids[0]); ++i) {
+    if (n < 4 || strncasecmp(s, ids[i].key, 4)) continue;
+    if (n != 4 && !(n == 5 && s[4] == '?')) return -1;
+    return kb_info(cfg, ids[i].slot) ? -1 : 1;
+  }
+  int prefix;
+  if (n >= 7 && !strncasecmp(s, "+FCLASS", 7)) prefix = 7;
+  else if (n >= 4 && !strncasecmp(s, "#CLS", 4)) prefix = 4;
+  else return 0;
+  s += prefix;
+  n -= prefix;
+  if (n == 2 && !memcmp(s, "=0", 2)) return 1;
+  if ((n == 1 && s[0] == '?') || (n == 2 && !memcmp(s, "=?", 2))) {
+    mdm_write(cfg, (unsigned char *)cfg->crlf, 2);
+    mdm_write_char(cfg, '0');  // Data only. No fax or voice engine.
+    return 1;
+  }
+  return -1;
+}
+
 int mdm_parse_cmd(modem_config* cfg) {
   int done = FALSE;
   int index = 0;
@@ -362,6 +390,18 @@ int mdm_parse_cmd(modem_config* cfg) {
 
   LOG_ENTER();
   LOG(LOG_DEBUG, "Evaluating AT%s", command);
+
+  /* Reserve dollar extensions for complete command lines. Reject the whole
+   * line before a mixed prefix can change Q, dial, or write a profile. */
+  if (memchr(command, '$', len)) {
+    if (len != 7 || strncasecmp(command, "$STATUS", 7) || kb_status(cfg))
+      cmd = AT_CMD_ERR;
+    index = len;  // normal final result and A/ history handling below
+  } else {
+    int result = diagnostic_query(cfg, command, len);
+    if (result < 0) cmd = AT_CMD_ERR;
+    if (result) index = len;
+  }
 
   while(TRUE != done ) {
     if(cmd != AT_CMD_ERR) {

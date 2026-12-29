@@ -14,14 +14,16 @@ apk --version
 flags="-Os -pipe -mcpu=cortex-a53 -D_FORTIFY_SOURCE=2 -std=gnu17 -Wall -fPIE -fstack-protector-strong"
 make CC="$cc" CFLAGS="$flags" LDFLAGS="-pie -Wl,-z,relro,-z,now -lpthread"
 "$cc" $flags -pie -o probe tests/probe.c
+"$cc" $flags -Isrc -pie -Wl,--wrap=tcsetattr -o ownership tests/ownership.c src/ownership.c src/serial.c src/debug.c -lpthread
+"$cc" $flags -Isrc -pie -ffunction-sections -fdata-sections -Wl,--gc-sections,--wrap=write,--wrap=open -o ttycheck tests/status-tty.c src/ownership.c src/serial.c src/debug.c src/status.c src/settings.c src/dce.c src/ip232.c src/ip.c -lpthread
 aarch64-openwrt-linux-musl-strip tcpser
 mkdir -p payload/usr/bin payload/etc/tcpser
 cp tcpser payload/usr/bin/
 cp config/modem.conf payload/etc/tcpser/
 find payload -exec touch -d @1797811200 '{}' ';'
-apk mkpkg --info name:tcpser --info version:1.1.6_beta1-r5 --info arch:aarch64_cortex-a53 --info "description:KiloBaud-Modem Hayes serial modem" --info license:GPL-2.0-or-later --info origin:tcpser --info url:https://github.com/go4retro/tcpser --info "depends:libc libgcc1" --files payload --output tcpser.apk
+apk mkpkg --info name:tcpser --info version:1.1.6_beta1-r6 --info arch:aarch64_cortex-a53 --info "description:KiloBaud-Modem Hayes serial modem" --info license:GPL-2.0-or-later --info origin:tcpser --info url:https://github.com/go4retro/tcpser --info "depends:libc libgcc1" --files payload --output tcpser.apk
 apk adbdump tcpser.apk
-for f in tcpser.apk probe tcpser; do
+for f in tcpser.apk probe tcpser ownership ttycheck; do
     sha256sum "$f"
     echo BEGIN-$f
     base64 "$f"

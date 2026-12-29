@@ -1,6 +1,8 @@
 // Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 #ifndef DCE_H
 #define DCE_H 1
+#include <stdint.h>
+#include <stdatomic.h>
 
 #define DCE_CL_DSR 1
 #define DCE_CL_DCD 2
@@ -34,6 +36,8 @@ enum {
 
 typedef struct dce_config {
   int port_speed;
+  int exclusive, diagnostics;
+  _Atomic uint64_t rx_bytes, tx_bytes;
   int parity;
   int is_ip232;
   char tty[256];

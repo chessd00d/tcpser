@@ -8,9 +8,34 @@ WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packa
 WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packages/aarch64_generic/video/packages.adb: No such file or directory
 (1/2) Installing socat (1.8.1.3-r1)
   Executing socat-1.8.1.3-r1.post-install
-(2/2) Installing tcpser (1.1.6_beta1-r5)
-OK: 11.0 MiB in 133 packages
-7d06531d4683107193f4defdde7a582ed0ee8a47f289e38f22a107305f8ff0f8  /usr/bin/tcpser
+(2/2) Installing tcpser (1.1.6_beta1-r6)
+OK: 11.1 MiB in 133 packages
+cbc52856519fd2179c22d661fa588c7cba29c5d2905663af9f27572df7ad16d3  /usr/bin/tcpser
+tcpser (KiloBaud-Modem r6, tcpser) 1.1.6_beta
+OWNERSHIP lock, alias, speed and explicit release OK
+OWNERSHIP proc check and opt-out OK
+OWNERSHIP setup failure cleanup OK
+OWNERSHIP contender, exit, SIGTERM and SIGINT recovery OK
+OWNERSHIP PASS
+
+STATUS
+PORT=TTY OWNER=SHARED
+DTE=57600 DCE=57600 IN=57600 OUT=57600
+FLOW=&K3 RTSCTS=1 IXON=0 IXOFF=0
+DCD=? DTR=? CTS=? MODE=COMMAND CONNECTED=0
+RX_BYTES=3 TX_BYTES=3
+
+STATUS
+PORT=TTY OWNER=EXCLUSIVE
+DTE=57600 DCE=57600 IN=57600 OUT=57600
+FLOW=&K3 RTSCTS=1 IXON=0 IXOFF=0
+DCD=? DTR=? CTS=? MODE=COMMAND CONNECTED=0
+RX_BYTES=3 TX_BYTES=3
+TTY STATUS PASS
+IP232 COUNTERS PASS
+/tmp/bad:1: invalid modem setting or read error
+/tmp/bad:1: invalid modem setting or read error
+/tmp/bad:1: invalid modem setting or read error
 /tmp/bad:1: invalid modem setting or read error
 /tmp/bad:1: invalid modem setting or read error
 /tmp/bad:1: invalid modem setting or read error
@@ -22,6 +47,20 @@ INVALID SETTINGS PASS
 ATE0 => ATE0
 OK
 
+AT$STATUS =>
+ERROR
+
+at$status =>
+ERROR
+
+AT =>
+OK
+
+STATUS DISABLED PASS
+Terminated
+ATE0 => ATE0
+OK
+
 ATI =>
 KiloBaud KB-56
 OK
@@ -30,6 +69,53 @@ ATI4 =>
 KiloBaud Internet Systems
 OK
 
+AT+GMI =>
+KiloBaud Internet Systems
+OK
+
+at+gmm? =>
+KiloBaud KB-56
+OK
+
+AT+GMR =>
+KiloBaud KB-56 Firmware 1.00
+OK
+
+AT+GMM=1 =>
+ERROR
+
+AT+GMIQ1 =>
+ERROR
+
+AT+FCLASS=? =>
+0
+OK
+
+AT+FCLASS=0 =>
+OK
+
+AT+FCLASS=1 =>
+ERROR
+
+AT+FCLASS? =>
+0
+OK
+
+AT#CLS=? =>
+0
+OK
+
+AT#CLS=0 =>
+OK
+
+AT#CLS=8 =>
+ERROR
+
+AT#CLS? =>
+0
+OK
+
+WINDOWS DIAGNOSTICS PASS
 AT&FE0V1&C1&D2S95=47S0=0 =>
 OK
 
@@ -101,8 +187,74 @@ OK
 AT&K2 =>
 ERROR
 
+at$sTaTuS =>
+STATUS
+KiloBaud KB-56
+KiloBaud Internet Systems
+PORT=IP232 OWNER=VIRTUAL
+DTE=57600 DCE=57600 IN=NA OUT=NA
+FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
+DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
+RX_BYTES=356 TX_BYTES=434
+OK
+
+A/ =>
+STATUS
+KiloBaud KB-56
+KiloBaud Internet Systems
+PORT=IP232 OWNER=VIRTUAL
+DTE=57600 DCE=57600 IN=NA OUT=NA
+FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
+DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
+RX_BYTES=358 TX_BYTES=660
+OK
+
+AT$STAT =>
+ERROR
+
+AT$STATUS? =>
+ERROR
+
+AT$STATUS=0 =>
+ERROR
+
+AT$STATUSQ1 =>
+ERROR
+
+ATQ1$STATUS =>
+ERROR
+
+ATD123$STATUS =>
+ERROR
+
+AT$STATUS$STATUS =>
+ERROR
+
 ATQ1 =>
+AT$STATUS =>
+STATUS
+KiloBaud KB-56
+KiloBaud Internet Systems
+PORT=IP232 OWNER=VIRTUAL
+DTE=57600 DCE=57600 IN=NA OUT=NA
+FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
+DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
+RX_BYTES=459 TX_BYTES=949
 ATQ0V0 =>
+0
+
+AT$STATUS1 =>
+4
+
+AT$STATUS =>
+STATUS
+KiloBaud KB-56
+KiloBaud Internet Systems
+PORT=IP232 OWNER=VIRTUAL
+DTE=57600 DCE=57600 IN=NA OUT=NA
+FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
+DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
+RX_BYTES=487 TX_BYTES=1179
 0
 
 ATV1 =>
@@ -134,6 +286,17 @@ OK
 
 ATDT01865123123 =>
 CONNECT 57600
+
+AT$STATUS =>
+STATUS
+KiloBaud KB-56
+KiloBaud Internet Systems
+PORT=IP232 OWNER=VIRTUAL
+DTE=57600 DCE=57600 IN=NA OUT=NA
+FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
+DCD=1 DTR=1 CTS=NA MODE=COMMAND CONNECTED=1
+RX_BYTES=1100 TX_BYTES=2397
+OK
 
 ATO =>
 CONNECT 57600
@@ -183,9 +346,32 @@ OK
 AT&C0 =>
 OK
 
+AT$STATUS =>
+STATUS
+KiloBaud KB-56
+KiloBaud Internet Systems
+PORT=IP232 OWNER=VIRTUAL
+DTE=57600 DCE=57600 IN=NA OUT=NA
+FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
+DCD=1 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
+RX_BYTES=1255 TX_BYTES=2872
+OK
+
 AT&C1 =>
 OK
 
+AT$STATUS =>
+STATUS
+KiloBaud KB-56
+KiloBaud Internet Systems
+PORT=IP232 OWNER=VIRTUAL
+DTE=57600 DCE=57600 IN=NA OUT=NA
+FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
+DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
+RX_BYTES=1271 TX_BYTES=3106
+OK
+
+STATUS PASS
 DTR MODES AND CARRIER PASS
 ATS95=3&W0 =>
 OK
@@ -239,6 +425,21 @@ ATI =>
 Edited KB-56
 OK
 
+AT+GMM =>
+Edited KB-56
+OK
+
+AT$STATUS =>
+STATUS
+Edited KB-56
+KiloBaud Internet Systems
+PORT=IP232 OWNER=VIRTUAL
+DTE=57600 DCE=57600 IN=NA OUT=NA
+FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
+DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
+RX_BYTES=28 TX_BYTES=51
+OK
+
 ATZ0 =>
 OK
 
@@ -254,8 +455,7 @@ ATS95? =>
 OK
 
 RESTART AND IDENTITY PASS
-Terminated
-2026-12-29 21:38:32:281473461562128:WARN:Invalid modem profiles in /etc/tcpser/profile-0.bin, using factory settings
+2026-12-29 23:41:52:281473386011408:WARN:Invalid modem profiles in /etc/tcpser/profile-0.bin, using factory settings
 ATE0 => ATE0
 OK
 
@@ -265,7 +465,7 @@ OK
 
 DAMAGED PROFILE FALLBACK PASS
 Terminated
-2026/12/29 21:38:33 socat[880] W exiting on signal 15
+2026/12/29 23:41:54 socat[893] W exiting on signal 15
 Using interface ppp710
 Connect: ppp710 <--> /dev/pts/1
 PAP peer authentication succeeded for demo
@@ -316,4 +516,4 @@ Connection terminated.
 DIAL PAP IPCP PING CLEANUP PASS
 Terminated
 KILOBAUD VM PASS
-[   40.481246] reboot: Power down
+[   46.081942] reboot: Power down

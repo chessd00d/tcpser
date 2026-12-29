@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // ARM guest only. Exercise the installed modem on an IP232 virtual cable.
 #include <arpa/inet.h>
+#include <inttypes.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -72,6 +73,34 @@ static void cmd(const char *at, const char *result) {
 #define LOW "ATS7=60L0M1&K3N1X3"
 #define EXT "\r\n+MCR: NONE\r\n\r\n+MRR: 57600\r\n\r\n+ER: NONE\r\n\r\n+DR: NONE\r\n" CONNECT
 #define DIAL "ATDT01865123123"
+/* Compare the entire status reply, including its final Q/V result. Only
+ * the two byte counts may vary. No number, address or payload may leak. */
+static void status(const char *request, const char *model, int dcd, int connected, const char *result) {
+  static uint64_t prev_rx, prev_tx;
+  static int prev_size;
+  char expected[512];
+  uint64_t rx, tx;
+  sendall(line,request,strlen(request));
+  int n=collect(1500);
+  fprintf(stderr,"%s => %s\n",request,reply);
+  const char *counts=strstr(reply,"RX_BYTES=");
+  check(counts && sscanf(counts,"RX_BYTES=%" SCNu64 " TX_BYTES=%" SCNu64,&rx,&tx)==2);
+  check(rx>prev_rx && tx>prev_tx);
+  /* A/ follows the previous report immediately with echo off. */
+  if(!strcmp(request,"A/"))
+    check(rx==prev_rx+2 && tx==prev_tx+prev_size);
+  prev_rx=rx; prev_tx=tx;
+  prev_size=n;
+  int size=snprintf(expected,sizeof(expected),
+    "\r\nSTATUS\r\n%s\r\nKiloBaud Internet Systems"
+    "\r\nPORT=IP232 OWNER=VIRTUAL"
+    "\r\nDTE=57600 DCE=57600 IN=NA OUT=NA"
+    "\r\nFLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA"
+    "\r\nDCD=%d DTR=1 CTS=NA MODE=COMMAND CONNECTED=%d"
+    "\r\nRX_BYTES=%" PRIu64 " TX_BYTES=%" PRIu64 "%s",model,dcd,connected,rx,tx,result);
+  check(n==size && !strcmp(reply,expected) && carrier==dcd);
+}
+
 static void online(void) {
   cmd(DIAL, CONNECT);
   check(carrier);
@@ -101,6 +130,8 @@ int main(int argc,char **argv) {
   if(!strcmp(argv[1],"restore")) {
     cmd("ATS95?","\r\n047" OK);
     cmd("ATI","\r\nEdited KB-56" OK);
+    cmd("AT+GMM","\r\nEdited KB-56" OK);
+    status("AT$STATUS\r","Edited KB-56",0,0,OK);
     cmd("ATZ0",OK);
     cmd("ATS95?","\r\n003" OK);
     cmd("AT&FE0",OK);
@@ -109,6 +140,13 @@ int main(int argc,char **argv) {
     return 0;
   }
   cmd("ATE0","ATE0\r" OK);
+  if(!strcmp(argv[1],"disabled")) {
+    cmd("AT$STATUS",ERROR);
+    cmd("at$status",ERROR);
+    cmd("AT",OK);
+    puts("STATUS DISABLED PASS");
+    return 0;
+  }
   if(!strcmp(argv[1],"ppp")) {
     cmd(WIN,OK);
     cmd(LOW,OK);
@@ -123,6 +161,20 @@ int main(int argc,char **argv) {
   }
   cmd("ATI","\r\nKiloBaud KB-56" OK);
   cmd("ATI4","\r\nKiloBaud Internet Systems" OK);
+  cmd("AT+GMI","\r\nKiloBaud Internet Systems" OK);
+  cmd("at+gmm?","\r\nKiloBaud KB-56" OK);
+  cmd("AT+GMR","\r\nKiloBaud KB-56 Firmware 1.00" OK);
+  cmd("AT+GMM=1",ERROR);
+  cmd("AT+GMIQ1",ERROR);
+  cmd("AT+FCLASS=?","\r\n0" OK);
+  cmd("AT+FCLASS=0",OK);
+  cmd("AT+FCLASS=1",ERROR);
+  cmd("AT+FCLASS?","\r\n0" OK);
+  cmd("AT#CLS=?","\r\n0" OK);
+  cmd("AT#CLS=0",OK);
+  cmd("AT#CLS=8",ERROR);
+  cmd("AT#CLS?","\r\n0" OK);
+  puts("WINDOWS DIAGNOSTICS PASS");
   cmd(WIN,OK);
   cmd(LOW,OK);
   cmd("ATS95?","\r\n047" OK);
@@ -145,8 +197,20 @@ int main(int argc,char **argv) {
   cmd("ATS95=47",OK);
   cmd("AT&K0&K4&K5&K6&K3&K3",OK);
   cmd("AT&K2",ERROR);
+  status("at$sTaTuS\r","KiloBaud KB-56",0,0,OK);
+  status("A/","KiloBaud KB-56",0,0,OK);
+  cmd("AT$STAT",ERROR);
+  cmd("AT$STATUS?",ERROR);
+  cmd("AT$STATUS=0",ERROR);
+  cmd("AT$STATUSQ1",ERROR);
+  cmd("ATQ1$STATUS",ERROR);
+  cmd("ATD123$STATUS",ERROR);
+  cmd("AT$STATUS$STATUS",ERROR);
   cmd("ATQ1","");
+  status("AT$STATUS\r","KiloBaud KB-56",0,0,"");
   cmd("ATQ0V0","\r\n0\r\n");
+  cmd("AT$STATUS1","\r\n4\r\n");
+  status("AT$STATUS\r","KiloBaud KB-56",0,0,"\r\n0\r\n");
   cmd("ATV1",OK);
   cmd("ATH",OK);
   cmd("ATO","\r\nNO CARRIER\r\n");
@@ -173,6 +237,7 @@ int main(int argc,char **argv) {
   sendall(line,"+",1); usleep(60000); sendall(line,"++",2);
   collect(1400);
   check(!strcmp(reply,OK) && carrier);
+  status("AT$STATUS\r","KiloBaud KB-56",1,1,OK);
   cmd("ATO",CONNECT);
   echo_bytes((unsigned char *)"RESUME",6);
   usleep(350000);
@@ -203,7 +268,10 @@ int main(int argc,char **argv) {
   cmd("ATE0","ATE0\r" OK);
   cmd("ATS12?","\r\n050" OK);
   cmd("AT&C0",OK); check(carrier);
+  status("AT$STATUS\r","KiloBaud KB-56",1,0,OK);
   cmd("AT&C1",OK); check(!carrier);
+  status("AT$STATUS\r","KiloBaud KB-56",0,0,OK);
+  puts("STATUS PASS");
   sendall(line,"AT&V\r",5); collect(1500);
   check(strstr(reply,"E0 L2 M1") && strstr(reply,"&C1 &D2 &K3"));
   puts("DTR MODES AND CARRIER PASS");

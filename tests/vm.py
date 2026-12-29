@@ -43,13 +43,13 @@ def guest(arm, entry):
     return raw.read_bytes().replace(b"\r\r\n",b"\n").replace(b"\r\n",b"\n").decode("utf8",errors="replace").replace("\r","")
 
 def compile_guest():
-    files = [Path("Makefile"), *sorted(Path('src').glob('*.[ch]')),Path('tests/probe.c'),Path('config/modem.conf')]
+    files = [Path("Makefile"), *sorted(Path('src').glob('*.[ch]')),Path('tests/probe.c'),Path('tests/ownership.c'),Path('tests/status-tty.c'),Path('config/modem.conf')]
     for p in files:
         vm.add("work/"+p.as_posix(),p.read_bytes(),0o100644)
     vm.add('kb-build',Path("tests/build.sh").read_bytes())
     text = guest(False,'kb-build')
     print(text.split('BEGIN-')[0][-1600:])
-    for name in ("tcpser.apk","probe","tcpser"):
+    for name in ("tcpser.apk","probe","tcpser","ownership","ttycheck"):
         first,sep,chunk = text.partition("BEGIN-"+name+"\n")
         assert sep and "END-"+name in chunk, text[-1200:]
         data,tail = chunk.split("END-"+name,1)
@@ -57,14 +57,14 @@ def compile_guest():
         text = first+tail
         assert sha(out/name) in text
     (record/"build.log").write_text(text,encoding='utf8',newline='\n')
-    (record/"inputs.sha256").write_text(''.join(sha(p)+'  '+p.as_posix()+'\n' for p in files+[Path('tests/build.sh')]),newline='\n')
+    (record/"inputs.sha256").write_text(''.join(sha(p)+'  '+p.as_posix()+'\n' for p in files+[Path('tests/build.sh'),Path('tests/run.sh'),Path('tests/vm.py')]),newline='\n')
     print("BUILD PASS",sha(out/"tcpser.apk"))
 
 def run_guest():
     for row in (record/'inputs.sha256').read_text().splitlines():
         h,name = row.split('  ')
         assert sha(Path(name))==h,name
-    for name in ('tcpser.apk','probe'):
+    for name in ('tcpser.apk','probe','ownership','ttycheck'):
         assert sha(out/name) in (record/'build.log').read_text()
         vm.add(name,(out/name).read_bytes())
     vm.add('kbns',(lab/'dual-keyspan/kbns-one').read_bytes())
@@ -73,8 +73,8 @@ def run_guest():
     text = "\n".join(line.rstrip() for line in text.splitlines())+"\n"
     (record/'vm.log').write_text(text,encoding='utf8',newline='\n')
     print(text[-1800:])
-    for mark in ("INVALID SETTINGS", "WINDOWS S95 AND RESULT ORDER",
-                 "BINARY ESCAPE RESUME HANGUP", "DTR MODES AND CARRIER", "SHORT DTR PULSE",
+    for mark in ("OWNERSHIP", "TTY STATUS", "IP232 COUNTERS", "STATUS", "STATUS DISABLED", "INVALID SETTINGS", "WINDOWS S95 AND RESULT ORDER",
+                 "WINDOWS DIAGNOSTICS", "BINARY ESCAPE RESUME HANGUP", "DTR MODES AND CARRIER", "SHORT DTR PULSE",
                  "SAVE RECALL DISPLAY", "RESTART AND IDENTITY",
                  "DAMAGED PROFILE FALLBACK", "DIAL PAP IPCP PING CLEANUP", "KILOBAUD VM"):
         assert mark+" PASS" in text.splitlines(), mark

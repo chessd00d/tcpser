@@ -12,6 +12,10 @@
 
 void dce_init_config(dce_config *cfg) {
   cfg->parity = -1;  // parity not yet checked.
+  cfg->exclusive = 1;
+  cfg->diagnostics = 1;
+  atomic_init(&cfg->rx_bytes, 0);
+  atomic_init(&cfg->tx_bytes, 0);
 }
 
 int detect_parity (int charA, int charT) {
@@ -36,11 +40,14 @@ int dce_connect(dce_config *cfg) {
   if (cfg->is_ip232) {
     rc = ip232_init_conn(cfg);
   } else {
-    rc = ser_init_conn(cfg->tty, cfg->port_speed);
+    rc = ser_init_conn_ex(cfg->tty, cfg->port_speed, cfg->exclusive);
     if(-1 < rc) {
       cfg->is_connected = TRUE;
       cfg->ofd = rc;
       cfg->ifd = rc;
+    } else {
+      cfg->is_connected = FALSE;
+      cfg->ofd = cfg->ifd = -1;
     }
   }
 
@@ -152,6 +159,7 @@ int dce_write(dce_config *cfg, unsigned char data[], int len) {
     buf = data;
   }
   rc = ser_write(cfg->ofd, buf, len);
+  if (rc > 0) atomic_fetch_add_explicit(&cfg->tx_bytes, rc, memory_order_relaxed);
   if(cfg->parity)
     free(buf);
   return rc;
@@ -165,6 +173,7 @@ int dce_write_char_raw(dce_config *cfg, unsigned char data) {
     rc = ip232_write(cfg, &data, 1);
   } else {
     rc = ser_write(cfg->ofd, &data, 1);
+    if (rc > 0) atomic_fetch_add_explicit(&cfg->tx_bytes, rc, memory_order_relaxed);
   }
   return rc;
 }
@@ -179,6 +188,7 @@ int dce_read(dce_config *cfg, unsigned char data[], int len) {
     res = ser_read(cfg->ifd, data, len);
   }
   if(0 < res) {
+    atomic_fetch_add_explicit(&cfg->rx_bytes, res, memory_order_relaxed);
     LOG(LOG_DEBUG, "Read %d bytes from serial port", res);
     if(0 < cfg->parity) {
       for (i = 0; i < res; i++) {
@@ -200,6 +210,7 @@ int dce_read_char_raw(dce_config *cfg) {
     res = ser_read(cfg->ifd, data, 1);
   }
   if(0 < res) {
+    atomic_fetch_add_explicit(&cfg->rx_bytes, res, memory_order_relaxed);
     res = data[0];
     LOG(LOG_DEBUG, "Read 1 raw byte from serial port");
     log_trace(TRACE_SERIAL_IN, data, 1);
