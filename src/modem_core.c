@@ -427,7 +427,8 @@ int mdm_parse_cmd(modem_config* cfg) {
       case 'I':   // Information.
         break;
       case 'L':   // Speaker volume
-        if(num < 1 || num > 3)
+        // KiloBaud 2026-12-29: Windows sends L0 at minimum volume.
+        if(num < 0 || num > 3)
           cmd = AT_CMD_ERR;
         else {
           //cfg->volume = num;
