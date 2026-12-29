@@ -18,6 +18,7 @@ void print_help(char* name) {
   fprintf(stderr, "       'I' = IP output\n");
   fprintf(stderr, "  -l   0 (NONE), 1 (FATAL) - 7 (DEBUG_X) (defaults to 0)\n");
   fprintf(stderr, "  -L   log file (defaults to stderr)\n");
+  fprintf(stderr, "  -Z   simulator: dial only 127.0.0.1:port; -n digits=BUSY for busy lines\n");
   fprintf(stderr, "  -n   add phone entry (number=replacement)\n");
   fprintf(stderr, "  -V   print version number\n");
   fprintf(stderr, "\n");
@@ -64,7 +65,7 @@ int init(int argc,
   cfg[0].line_speed = 38400;
 
   while(opt>-1 && i < max_modem) {
-    opt=getopt(argc, argv, "p:s:S:d:v:hw:i:Il:L:t:n:a:A:c:C:N:B:T:D:V");
+    opt=getopt(argc, argv, "p:s:S:d:v:hw:i:Il:L:t:n:a:A:c:C:N:B:T:D:Z:V");
     switch(opt) {
       case 't':
         trace_flags = log_get_trace_flags();
@@ -123,6 +124,16 @@ int init(int argc,
       case 'p':
         *ip_addr = optarg;
         break;
+      case 'Z': {
+        char *end;
+        long port = strtol(optarg, &end, 10);
+        if (*end || port < 1 || port > 65535) {
+          fprintf(stderr, "Invalid simulator port\n");
+          exit(1);
+        }
+        snprintf(pb_sim_endpoint, sizeof(pb_sim_endpoint), "127.0.0.1:%ld", port);
+        break;
+      }
       case 'n':
         tok = strtok(optarg, "=");
         pb_add(tok, strtok(NULL, "="));

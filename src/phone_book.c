@@ -46,3 +46,24 @@ int pb_search(char *number, char *address) {
   LOG_EXIT();
   return 0;
 }
+
+// Written only at startup, then shared by all simulator lines.
+char pb_sim_endpoint[32];
+
+int pb_sim_busy(const char *number) {
+  char digits[PH_ENTRY_SIZE];
+  size_t used = 0;
+  for (; *number; ++number) {
+    if (strchr(" ()-.", *number))
+      continue;
+    if (*number < '0' || *number > '9' || used >= sizeof(digits) - 1)
+      return 0;
+    digits[used++] = *number;
+  }
+  digits[used] = 0;
+  for (int i = 0; i < size; ++i)
+    if (strcmp(phone_book[i][1], "BUSY") == 0 &&
+        strncmp(phone_book[i][0], digits, PH_ENTRY_SIZE) == 0)
+      return 1;
+  return 0;
+}

@@ -87,7 +87,10 @@ int line_connect(line_config *cfg, char *number) {
   char address[PH_ENTRY_SIZE];
 
   LOG(LOG_INFO, "Connecting line");
-  pb_search(number, address);
+  if (pb_sim_endpoint[0])
+    strcpy(address, pb_sim_endpoint);
+  else
+    pb_search(number, address);
   cfg->fd = ip_connect(address);
   if(cfg->fd > -1) {
     LOG(LOG_ALL, "Connected to %s", address);

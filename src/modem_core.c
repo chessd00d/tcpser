@@ -2,6 +2,7 @@
 #include <stdlib.h>       // for atoi
 
 #include "getcmd.h"
+#include "phone_book.h"
 #include "debug.h"
 #include "modem_core.h"
 
@@ -260,6 +261,13 @@ int mdm_answer(modem_config *cfg) {
 }
 
 int mdm_connect(modem_config *cfg) {
+  if (pb_sim_endpoint[0] && cfg->conn_type == MDM_CONN_NONE &&
+      pb_sim_busy(cfg->dialno)) {
+    cfg->is_off_hook = FALSE;
+    cfg->is_cmd_mode = TRUE;
+    mdm_send_response(MDM_RESP_BUSY, cfg);
+    return 0;
+  }
   off_hook(cfg);
   cfg->is_cmd_mode = FALSE;
   if(cfg->conn_type == MDM_CONN_NONE) {
@@ -268,6 +276,10 @@ int mdm_connect(modem_config *cfg) {
       mdm_set_control_lines(cfg);
       mdm_print_speed(cfg);
     } else {
+      if (pb_sim_endpoint[0]) {
+        cfg->is_off_hook = FALSE;
+        cfg->is_cmd_mode = TRUE;
+      }
       mdm_send_response(MDM_RESP_NO_CARRIER, cfg);
       usleep(cfg->disconnect_delay * 1000);
     }

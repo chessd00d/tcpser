@@ -5,3 +5,6 @@
 int pb_init(void);
 int pb_add(char *from, char *to);
 int pb_search(char *number, char* address);
+
+extern char pb_sim_endpoint[32];
+int pb_sim_busy(const char *number);
