@@ -1,3 +1,5 @@
+// KiloBaud 2026-12-29: bounded numbers and register syntax.
+#include <limits.h>
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
@@ -69,7 +71,9 @@ int getNumber(char line[], int *index, int len) {
   int found = FALSE;
 
   while(*index < len && 0 != isdigit((int)line[*index])) {
-    num = num * 10 + line[(*index)++] - '0';
+    int digit = line[(*index)++] - '0';
+    if (num > (INT_MAX - digit) / 10) return -2;
+    num = num * 10 + digit;
     found = 1;
   }
   if(FALSE == found)
@@ -104,6 +108,7 @@ int parseCommand(char line[],
                 ) {
   int cmd = getCommand(line, flags, index, num, len);
 
+  if (*num == -2) return AT_CMD_ERR;
   if(0 < cmd && 0 > *num)
     *num = 0;
   return toupper(cmd) | flags;
@@ -122,7 +127,7 @@ int parseRegister(char line[],
   int cmd = 0;
 
   cmd = getCommand(line, flags, index, num, len);
-  if(0 > num)
+  if(*num < 0)
     return AT_CMD_ERR;
   skip(line, index, len, ' ');
   if(len == *index)

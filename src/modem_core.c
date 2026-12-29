@@ -206,16 +206,26 @@ void mdm_send_response(int msg, modem_config *cfg) {
 }
 
 int mdm_print_speed(modem_config *cfg) {
-  int speed;
-
-  switch(cfg->connect_response) {
-    case 2:
-      speed = cfg->dce_data.port_speed;
-      break;
-    default:
-      speed = cfg->line_speed;
-      break;
-
+  // S95 bit 0 and W2 request DCE rate. There is no ARQ or compression.
+  int flags = cfg->s[S_REG_EXTENDED_RESULTS];
+  int speed = ((flags & 1) || cfg->connect_response == 2)
+                ? cfg->line_speed : cfg->dce_data.port_speed;
+  if (cfg->text_responses && cfg->send_responses && cfg->response_code_level) {
+    char info[96];
+    if (cfg->connect_response == 1) flags |= 0x2c;
+    if (flags & 4) {
+      snprintf(info, sizeof(info), "%s+MCR: NONE%s+MRR: %d%s",
+               cfg->crlf, cfg->crlf, cfg->line_speed, cfg->crlf);
+      mdm_write(cfg, (unsigned char *)info, strlen(info));
+    }
+    if (flags & 8) {
+      snprintf(info, sizeof(info), "%s+ER: NONE%s", cfg->crlf, cfg->crlf);
+      mdm_write(cfg, (unsigned char *)info, strlen(info));
+    }
+    if (flags & 32) {
+      snprintf(info, sizeof(info), "%s+DR: NONE%s", cfg->crlf, cfg->crlf);
+      mdm_write(cfg, (unsigned char *)info, strlen(info));
+    }
   }
   mdm_send_response(get_connect_response(speed, cfg->response_code_level), cfg);
   return 0;
@@ -462,27 +472,33 @@ int mdm_parse_cmd(modem_config* cfg) {
           cmd = AT_CMD_ERR;
         }
         break;
+      // KiloBaud 2026-12-29: ordinary register bank plus S95.
       case 'S':
-        strncpy(tmp, command + start, end - start);
-        tmp[end - start] = '\0';
-        if(num < sizeof(cfg->s)) {
-          cfg->s[num] = atoi(tmp); // TODO do not assume this is always a number...
-          switch(num) {
-            case S_REG_CR:
-              cfg->crlf[0] = cfg->s[S_REG_CR];
-              break;
-            case S_REG_LF:
-              cfg->crlf[1] = cfg->s[S_REG_LF];
-              break;
-          }
-        } else {
-          LOG(LOG_DEBUG, "Ignoring S register %d=%s", num, tmp);
+      case AT_CMD_FLAG_QUERY | 'S': {
+        if (num < 0 || (num > S_REG_INACTIVITY_TIME && num != S_REG_EXTENDED_RESULTS)) {
+          cmd = AT_CMD_ERR;
+          break;
         }
+        if (cmd & AT_CMD_FLAG_QUERY) {
+          snprintf(tmp, sizeof(tmp), "%s%03d", cfg->crlf, cfg->s[num]);
+          mdm_write(cfg, (unsigned char *)tmp, strlen(tmp));
+          break;
+        }
+        int value = 0;
+        if (start == end) cmd = AT_CMD_ERR;
+        for (int i = start; i < end; ++i) {
+          int digit = command[i] - '0';
+          if (digit < 0 || digit > 9 || (value = value * 10 + digit) > 255) {
+            cmd = AT_CMD_ERR;
+            break;
+          }
+        }
+        if (cmd == AT_CMD_ERR) break;
+        cfg->s[num] = value;
+        if (num == S_REG_CR) cfg->crlf[0] = value;
+        if (num == S_REG_LF) cfg->crlf[1] = value;
         break;
-      case AT_CMD_FLAG_QUERY | 'S':
-        sprintf(tmp, "%s%3.3d", cfg->crlf, cfg->s[num]);
-        mdm_write(cfg, (unsigned char *)tmp, strlen(tmp));
-        break;
+      }
       case 'T':   // defaut to tone dialing
         //cfg->default_dial_type = MDM_DT_TONE;
         break;
