@@ -1,3 +1,4 @@
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 #include <sys/file.h>
 #include <unistd.h>
 #include <termios.h>

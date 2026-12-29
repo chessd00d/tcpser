@@ -151,6 +151,11 @@ int kb_load_settings(modem_config *cfg, const char *path, int line) {
     }
   }
   fclose(file);
+  if (!strcmp(staged.settings->profile, path)) {
+    fprintf(stderr, "%s: profile storage must differ from factory settings\n", path);
+    free(staged.settings);
+    return -1;
+  }
   staged.profile_path = staged.settings->profile[0] ? staged.settings->profile : NULL;
   staged.crlf[0] = staged.s[S_REG_CR];
   staged.crlf[1] = staged.s[S_REG_LF];

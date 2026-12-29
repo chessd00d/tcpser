@@ -1,3 +1,4 @@
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 #include <unistd.h>
 #include <stdlib.h>       // for atoi
 
@@ -665,7 +666,7 @@ int mdm_handle_timeout(modem_config *cfg) {
     cfg->is_cmd_mode = TRUE;
     mdm_send_response(MDM_RESP_OK, cfg);
     mdm_clear_break(cfg);
-  } else if(cfg->pre_break_delay == FALSE) {
+  } else if(cfg->pre_break_delay == FALSE && cfg->s[S_REG_BREAK] <= 127) {
     // pre break wait over.
     LOG(LOG_DEBUG, "Initial Break Delay detected");
     cfg->pre_break_delay = TRUE;

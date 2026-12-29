@@ -1,3 +1,4 @@
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 #include <termios.h>
 #include <sys/ioctl.h>
 #include <stdlib.h>
@@ -117,13 +118,10 @@ int dce_get_control_lines(dce_config *cfg) {
   return state;
 }
 
-int dce_check_control_lines(dce_config *cfg) {
-  int state = 0;
-  int new_state = 0;
-
+int dce_check_control_lines(dce_config *cfg, int state) {
+  // Use the last processed state. Resampling it here could discard an edge.
+  int new_state = state;
   LOG_ENTER();
-  state = dce_get_control_lines(cfg);
-  new_state = state;
   while(new_state > -1 && state == new_state) {
     usleep(100000);
     new_state = dce_get_control_lines(cfg);

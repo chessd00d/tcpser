@@ -1,3 +1,4 @@
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 
 #define PH_BOOK_SIZE    100
 #define PH_ENTRY_SIZE   128

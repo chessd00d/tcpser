@@ -1,3 +1,4 @@
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 #include <sys/socket.h>   // for recv...
 #include <stdlib.h>       // for exit...
 #include <sys/file.h>
@@ -53,9 +54,12 @@ void *ip232_thread(void *arg) {
           if(rc > -1) {
             cfg->ofd = rc;
             cfg->ifd = rc;
-            cfg->is_connected = TRUE;
+            cfg->ip232_iac = FALSE;
             cfg->ip232_dtr = FALSE;
             cfg->ip232_dcd = FALSE;
+            cfg->is_connected = TRUE;
+            // Wake the bridge to select the new virtual cable immediately.
+            writePipe(cfg->ip232_wake, 'L');
           }
         }
       }
@@ -190,6 +194,8 @@ int ip232_read(dce_config *cfg, unsigned char *data, int len) {
     if (0 >= res) {
       LOG(LOG_INFO, "No ip232 socket data read, assume closed peer");
       ip_disconnect(cfg->ofd);
+      if (cfg->ip232_dtr) cfg->ip232_dtr_fell = TRUE;
+      cfg->ip232_dtr = FALSE;
       cfg->is_connected = FALSE;
     } else {
       LOG(LOG_DEBUG, "Read %d bytes from ip232 socket", res);
@@ -201,6 +207,7 @@ int ip232_read(dce_config *cfg, unsigned char *data, int len) {
           cfg->ip232_iac = FALSE;
           switch (ch) {
             case 0:
+              if (cfg->ip232_dtr) cfg->ip232_dtr_fell = TRUE;
               cfg->ip232_dtr = FALSE;
               LOG(LOG_DEBUG, "Virtual DTR line down");
               break;

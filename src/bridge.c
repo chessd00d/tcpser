@@ -1,3 +1,4 @@
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 #include <stdio.h>
 
 #include <sys/socket.h>   // for recv...
@@ -187,7 +188,8 @@ void *ip_thread(void *arg) {
       // handle error
     } else {
       // we got data
-      if (cfg->line_data.is_connected == TRUE && FD_ISSET(cfg->line_data.fd, &readfs)) {  // socket
+      if (cfg->line_data.is_connected && cfg->line_data.fd >= 0 &&
+          FD_ISSET(cfg->line_data.fd, &readfs)) {  // socket
         LOG(LOG_DEBUG, "Data available on socket");
         res = line_read(&cfg->line_data, buf, sizeof(buf));
         //res = recv(cfg->line_data.fd, buf, sizeof(buf), 0);
@@ -219,7 +221,7 @@ void *ctrl_thread(void *arg) {
   LOG_ENTER();
   status = dce_get_control_lines(&cfg->dce_data);
   while(status > -1) {
-    new_status = dce_check_control_lines(&cfg->dce_data);
+    new_status = dce_check_control_lines(&cfg->dce_data, status);
     if(new_status > -1 && status != new_status) {
       LOG(LOG_DEBUG, "Control Line Change");
       if((new_status & DCE_CL_DTR) != (status & DCE_CL_DTR)) {
@@ -276,6 +278,7 @@ void *bridge_task(void *arg) {
     ELOG(LOG_FATAL, "IP thread outgoing IPC pipe could not be created");
     exit(-1);
   }
+  cfg->dce_data.ip232_wake = cfg->wp[0][1];
   if(dce_connect(&cfg->dce_data) < 0) {
     ELOG(LOG_FATAL, "Could not open serial port %s", cfg->dce_data.tty);
     exit(-1);
@@ -285,7 +288,8 @@ void *bridge_task(void *arg) {
     LOG(LOG_FATAL, "Could not initialise modem profiles");
     exit(EXIT_FAILURE);
   }
-  spawn_thread((void *)ctrl_thread, (void *)cfg, "CTRL");
+  if (!cfg->dce_data.is_ip232)
+    spawn_thread((void *)ctrl_thread, (void *)cfg, "CTRL");
   spawn_thread((void *)ip_thread, (void *)cfg, "IP");
 
   mdm_set_control_lines(cfg);
@@ -432,11 +436,19 @@ void *bridge_task(void *arg) {
         }
       }
     }
+    // IP232 carries DTR events in the same stream as data. Do not poll them.
+    if (cfg->dce_data.ip232_dtr_fell) {
+      cfg->dce_data.ip232_dtr_fell = FALSE;
+      kb_dtr_down(cfg);
+    }
     if (FD_ISSET(cfg->wp[0][0], &readfs)) {  // control pipe
       res = readPipe(cfg->wp[0][0], buf, sizeof(buf) - 1);
-      LOG(LOG_DEBUG, "Received %s from control line watch task", buf);
+      LOG(LOG_DEBUG, "Received %d control line events", res);
       for(int i = 0; i < res ; i++) {
         switch (buf[i]) {
+          case MSG_LE_UP:
+            mdm_set_control_lines(cfg);
+            break;
           case MSG_DTR_DOWN:
             kb_dtr_down(cfg);
             break;
@@ -450,6 +462,7 @@ void *bridge_task(void *arg) {
       LOG(LOG_DEBUG, "Received %c from ip thread", buf[0]);
       switch (buf[0]) {
         case MSG_DISCONNECT:
+          if (!cfg->line_data.is_connected) break; // already closed by DTR / ATH
           if(cfg->direct_conn == TRUE) {
             // what should we do here...
             LOG(LOG_ERROR, "Direct Connection Link broken, disconnecting and awaiting new direct connection");

@@ -1,3 +1,4 @@
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 #include <stdio.h>
 #include <stdlib.h>       // for exit,atoi
 #include <unistd.h>
@@ -196,7 +197,7 @@ int init(int argc,
         strncpy(cfg[i].direct_conn_num, optarg, sizeof(cfg[i].direct_conn_num));
         break;
       case 'V':
-        printf("%s (TCPSER) %s\n", argv[0], VERSION);
+        printf("%s (KiloBaud-Modem r5, tcpser) %s\n", argv[0], VERSION);
         printf("Copyright (C) 2004-%s Jim Brain (tcpser@jbrain.com)\n", __DATE__ + 7);
         exit(0);
         break;
@@ -212,6 +213,13 @@ int init(int argc,
     print_help(argv[0]);
   }
 
+  // A simulator launched by the existing OpenWrt service gets the installed
+  // identity. Standalone upstream invocations retain their normal defaults.
+  if (!settings_path && pb_sim_endpoint[0]) {
+    const char *installed = "/etc/tcpser/modem.conf";
+    if (access(installed, F_OK) == 0 || errno != ENOENT)
+      settings_path = installed;
+  }
   for (int n = 0; n < i; ++n) {
     if (settings_path && kb_load_settings(&cfg[n], settings_path, n) != 0)
       exit(EXIT_FAILURE);

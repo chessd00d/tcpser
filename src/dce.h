@@ -1,3 +1,4 @@
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
 #ifndef DCE_H
 #define DCE_H 1
 
@@ -42,6 +43,8 @@ typedef struct dce_config {
   int sSocket;
   int is_connected;
   int ip232_dtr;
+  int ip232_dtr_fell;
+  int ip232_wake;
   int ip232_dcd;
   int ip232_iac;
   int ip232_ri;
@@ -52,7 +55,7 @@ int dce_connect(dce_config *cfg);
 int dce_set_flow_control(dce_config *cfg, int opts);
 int dce_set_control_lines(dce_config *cfg, int state);
 int dce_get_control_lines(dce_config *cfg);
-int dce_check_control_lines(dce_config *cfg);
+int dce_check_control_lines(dce_config *cfg, int previous);
 int dce_write(dce_config *cfg, unsigned char *data, int len);
 int dce_write_char_raw(dce_config *cfg, unsigned char data);
 int dce_read(dce_config *cfg, unsigned char *data, int len);
