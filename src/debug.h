@@ -1,3 +1,4 @@
+// KiloBaud-Modem, 2026-12-29. Preserve the original system error during logging.
 #ifndef DEBUG_H
 #define DEBUG_H 1
 
@@ -40,10 +41,12 @@
 
 #define ELOG(a,args...) do { \
                          if(a <= log_level) { \
+                           int kb_saved_errno = errno; \
                            log_start(a); \
                            fprintf(log_file,args); \
-                           fprintf(log_file," (%s)\n",strerror(errno)); \
+                           fprintf(log_file," (%s)\n",strerror(kb_saved_errno)); \
                            log_end(); \
+                           errno = kb_saved_errno; \
                          } \
                        } while(0)
 

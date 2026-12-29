@@ -80,6 +80,7 @@ static void contender(int sig) {
 int main(void) {
   setbuf(stdout, NULL);
   log_init();
+  log_set_level(LOG_FATAL);
   signal(SIGIO, SIG_IGN);
   int master = open("/dev/pts/ptmx", O_RDWR | O_NOCTTY);
   if (master < 0) master = open("/dev/ptmx", O_RDWR | O_NOCTTY);

@@ -10,11 +10,26 @@ WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packa
   Executing socat-1.8.1.3-r1.post-install
 (2/2) Installing tcpser (1.1.6_beta1-r6)
 OK: 11.1 MiB in 133 packages
-cbc52856519fd2179c22d661fa588c7cba29c5d2905663af9f27572df7ad16d3  /usr/bin/tcpser
+198956ca0b6e9379344da846f64cf2e430cc2c4784d1e8602e2977627335f011  /usr/bin/tcpser
 tcpser (KiloBaud-Modem r6, tcpser) 1.1.6_beta
+2026-12-29 23:45:08:281473804873008:FATAL:Unknown baud rate 12345
+2026-12-29 23:45:08:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+
+2026-12-29 23:45:08:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+
 OWNERSHIP lock, alias, speed and explicit release OK
+2026-12-29 23:45:08:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+
 OWNERSHIP proc check and opt-out OK
+2026-12-29 23:45:08:281473804873008:FATAL:Could not initialise serial device /dev/pts/0 (I/O error)
+
 OWNERSHIP setup failure cleanup OK
+2026-12-29 23:45:09:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+
+2026-12-29 23:45:09:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+
+2026-12-29 23:45:09:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+
 OWNERSHIP contender, exit, SIGTERM and SIGINT recovery OK
 OWNERSHIP PASS
 
@@ -416,7 +431,6 @@ ATZ2 =>
 ERROR
 
 SAVE RECALL DISPLAY PASS
-Terminated
 ATS95? =>
 047
 OK
@@ -455,7 +469,7 @@ ATS95? =>
 OK
 
 RESTART AND IDENTITY PASS
-2026-12-29 23:41:52:281473386011408:WARN:Invalid modem profiles in /etc/tcpser/profile-0.bin, using factory settings
+2026-12-29 23:45:31:281473816632080:WARN:Invalid modem profiles in /etc/tcpser/profile-0.bin, using factory settings
 ATE0 => ATE0
 OK
 
@@ -465,7 +479,7 @@ OK
 
 DAMAGED PROFILE FALLBACK PASS
 Terminated
-2026/12/29 23:41:54 socat[893] W exiting on signal 15
+2026/12/29 23:45:33 socat[894] W exiting on signal 15
 Using interface ppp710
 Connect: ppp710 <--> /dev/pts/1
 PAP peer authentication succeeded for demo
@@ -514,6 +528,5 @@ Terminating on signal 15
 Modem hangup
 Connection terminated.
 DIAL PAP IPCP PING CLEANUP PASS
-Terminated
 KILOBAUD VM PASS
-[   46.081942] reboot: Power down
+[   45.990883] reboot: Power down

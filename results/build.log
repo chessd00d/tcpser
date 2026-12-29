@@ -1,4 +1,4 @@
-[    0.710495] intel_powerclamp: CPU does not support MWAIT
+[    0.820761] intel_powerclamp: CPU does not support MWAIT
 aarch64-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r33553-be3d18fc70) 14.3.0
 Copyright (C) 2024 Free Software Foundation, Inc.
 This is free software; see the source for copying conditions.  There is NO
@@ -30,7 +30,7 @@ aarch64-openwrt-linux-musl-gcc src/bridge.o src/debug.o src/getcmd.o src/ip.o sr
 info:
   name: tcpser
   version: 1.1.6_beta1-r6
-  hashes: a5b37d8a128ba80b20a16d77080bc06305443bad
+  hashes: f477baa20b329107a69a7ad828ea2aa56e6dde3e
   description: KiloBaud-Modem Hayes serial modem
   arch: aarch64_cortex-a53
   license: GPL-2.0-or-later
@@ -82,17 +82,17 @@ paths: # 5 items
           group: root
         size: 133016
         mtime: 2026-12-21 00:00:00
-        hash: cbc52856519fd2179c22d661fa588c7cba29c5d2905663af9f27572df7ad16d3
+        hash: 198956ca0b6e9379344da846f64cf2e430cc2c4784d1e8602e2977627335f011
 # data block, size: 879
 # data block, size: 133024
-6f12bc05938dc1c8189b560daec2df1d20396d015c492a76bc993dc1def7dcda  tcpser.apk
+e218ec4350d6ece09bb04ac46cd36b4ec630e7728832a4c7dd64fcadd92dccd8  tcpser.apk
 
 b22b684d58d38779c98bc04a138f9ac75ba346b639485dfaf49b43c7d929925e  probe
 
-cbc52856519fd2179c22d661fa588c7cba29c5d2905663af9f27572df7ad16d3  tcpser
+198956ca0b6e9379344da846f64cf2e430cc2c4784d1e8602e2977627335f011  tcpser
 
-2353abfb25f2ea75485389916a939b7def93e93a860e66cb7e3cfca5b22f21ad  ownership
+0e09b19b74dd395864905145d9c7802ef7ddcf69a9f03695ddb35fcaf55271ed  ownership
 
-8bf298b7937d47c0ae9d7a5eb2b2a6884f9384371ce3b95061e9998684af8526  ttycheck
+575af6fd4736087c7d4f34a964917552f8a398f3049874e7269eefca99d7bfb0  ttycheck
 
-[   35.195712] reboot: Power down
+[   34.193356] reboot: Power down

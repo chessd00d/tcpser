@@ -1,5 +1,15 @@
 # KiloBaud-Modem | 29 December 2026
 
+## Phase 2.5 | r6
+
+The annotated tag kilobaud-r5-hardware points at fa9db11, the same source as kilobaud-r5-vm. See the sibling OpenWrt-ISP tag kilobaud-r5-evidence for the separate dual-Keyspan evidence. R5 completed four isolated hardware calls and sixteen echo tests at 57600. Keep that historical baseline unchanged.
+
+R6 implements [guarded serial ownership](docs/ownership.md), [in-band diagnostics](docs/status.md), and [data-only Windows probes](docs/commands.md). The configuration adds two flags in /etc/tcpser/modem.conf. The serial path retains 57600 8N1 RTS/CTS. The virtual transport counts logical bytes and handles interrupted and partial framing writes. The transport audit is a design review for the next increment. Do not infer general stalled-output recovery from this change.
+
+The first candidate 3a76596 passed both VM runs. Hardware contention produced a misleading missing-file diagnostic. Capture errno before logging and verify busy output in the VM and on the One. See [recorded final hashes](results/repeat.txt), [commands](docs/reproduce.md) and [runtime log](results/vm.log). The VM tag covers two identical final builds and sixteen runtime markers each. Archived results include deliberately induced error messages. Tests ran with assertions enabled. The original candidate is not the final executable.
+
+The hardware runs are recorded separately under OpenWrt-ISP/hardware/2026-12-29-r6-dual. No production installation is included. Next priorities are a real Windows dialler at 57600, bounded serial backpressure with responsive disconnect, driver-independent installation and backup/rollback. Continue to defer autobaud and Phases 3 and 4.
+
 ## Decision before implementation
 
 Local branch `kilobaud` starts at go4retro/tcpser `fe7feff4862406b277e009d14c219f5d16cf1222`, 103 commits. Keep upstream history, Jim Brain's attribution and GPL-2.0-or-later. No publication. Keep the original OpenWrt r3 and r4 kits intact. Apply the three reviewed patches as individual commits.

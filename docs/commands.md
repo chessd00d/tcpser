@@ -1,6 +1,12 @@
-# Behaviour of the r5 candidate
+# Behaviour of the r6 candidate
 
 The reference is the Windows Standard 56000 bps Modem command sequence and the [Conexant AT reference, S95 on page 137](https://www.arcelect.com/IML56_modem_AT_commands.pdf#page=137). The modem is a simulator. No analogue modulation, error correction or modem compression is negotiated.
+
+## Windows modem diagnostics
+
+Use these as standalone lines with the usual AT prefix. Echo, quiet and numeric results follow the existing interpreter. AT+GMI, AT+GMM and AT+GMR report manufacturer, model and revision from ATI4, ATI0 and ATI3. A trailing question mark is accepted. +FCLASS and #CLS accept =? for capability, ? for the current class or =0 to select data. Both queries return 0. Requesting other classes gives ERROR. These are the narrow data-only capabilities used by the simulator. No fax, voice, country profile, or other services are implied.
+
+For modem-owned serial diagnostics see [AT$STATUS](status.md). Keep the serial terminal closed during dial-up and avoid a second monitoring open. Query before dialling or after genuine hangup.
 
 ## Windows startup
 

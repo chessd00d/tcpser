@@ -16,7 +16,9 @@ sleep 2
 apk --no-network --no-progress add --allow-untrusted --force-non-repository /test/socat*.apk /tcpser.apk
 sha256sum /usr/bin/tcpser
 tcpser -V | grep -F 'KiloBaud-Modem r6'
-/ownership
+/ownership >/tmp/owner.log 2>&1 || { cat /tmp/owner.log; exit 20; }
+cat /tmp/owner.log
+grep -iq "could not be opened (.*busy" /tmp/owner.log
 /ttycheck
 config=/etc/tcpser/modem.conf
 start() {

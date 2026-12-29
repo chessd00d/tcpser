@@ -2,6 +2,8 @@
 
 The editable template is [config/modem.conf](../config/modem.conf). The OpenWrt path is `/etc/tcpser/modem.conf`. Pass `-f /etc/tcpser/modem.conf` to the modem process. The program reads this file once at startup. Restart the process between calls after editing. With `-Z` and no explicit path, the modem automatically loads the installed file if present. With neither an explicit nor an automatically selected file, it uses built-in settings without custom identification text or persistent profiles.
 
+The r6 Linux ownership guard defaults to exclusive=1. Use exclusive=0 only for controlled shared access. diagnostics=1 enables AT$STATUS in command mode. diagnostics=0 rejects that one query. Both switches accept only 0 or 1 and stay outside saved user profiles. The standard identification commands reuse ati4, ati0 and ati3 for manufacturer, model and revision. Edit those entries once to change both sets of answers. See [ownership](ownership.md) and [status](status.md).
+
 The OpenWrt service owns the physical device and fixed 57600 bit/s line speed. Leave the PC at 57600, 8N1 with RTS/CTS. This file controls the command interpreter and factory defaults. It cannot change the serial speed, network destination, credentials or PPP configuration.
 
 ## Change the identification

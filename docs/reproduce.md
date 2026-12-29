@@ -1,4 +1,4 @@
-# Reproduce the KiloBaud-Modem r5 candidate
+# Reproduce the KiloBaud-Modem r6 candidate
 
 ## Repository and provenance
 
@@ -24,15 +24,12 @@ Run the following from the KiloBaud-Modem checkout using PowerShell. Substitute 
 
 ```powershell
 $py = "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
-& $py tests/vm.py
-if ($LASTEXITCODE) { throw 'VM run failed' }
-$first = (Get-FileHash build/tcpser.apk).Hash
-& $py tests/vm.py
-if ($LASTEXITCODE -or $first -ne (Get-FileHash build/tcpser.apk).Hash) { throw 'Repeat failed' }
+& $py -B tests/repeat.py
+if ($LASTEXITCODE) { throw 'Repeat failed' }
 Get-Content results/vm.log | Select-String 'PASS$'
 ```
 
-Use `--build-only` for the cross-build guest or `--run-only` for the ARM guest with matching previously built inputs. Successful runs refresh the local results. Timing, guest PIDs and timestamps vary. Compare APK hashes and the assertions. The raw console logs under build/ include encoded artefacts and are excluded from Git.
+For a single pass run tests/vm.py. Use `--build-only` for the cross-build guest or `--run-only` for the ARM guest with matching previously built inputs. Successful runs refresh the local results. Timing, guest PIDs and timestamps vary. Compare APK hashes and the assertions. The raw console logs under build/ include encoded artefacts and are excluded from Git.
 
 - [VM driver](../tests/vm.py) adds the source and tests to temporary RAM images. Both guests use `-nodefaults -nic none`, no disks and no USB passthrough. All communication is guest-local. The build guest uses 1300 MiB and the ARM guest uses 512 MiB.
 - [Build script](../tests/build.sh) uses OpenWrt GCC 14.3.0, musl, Cortex-A53, apk-tools 3.0.5 and a fixed build epoch. It builds from the fork Makefile with the SDK compiler and creates an unsigned development package. A full SDK feed build is outside this test. [Compiler and APK log](../results/build.log) · [Input hashes](../results/inputs.sha256).
@@ -41,10 +38,16 @@ Use `--build-only` for the cross-build guest or `--run-only` for the ARM guest w
 
 ## Issues found during development
 
-The first S95 replay found inconsistent line framing between the two rate information lines. The implementation now frames each verbose result separately. An intermittent [missed DTR drop](../results/dtr-before.txt) was visible in a later trace. The virtual input decoder now records a falling edge even if DTR is raised again before the next poll. The bridge handles the drop during the serial read and wakes directly on IP232 connect. The physical watcher now compares with its last processed state. The physical path has not been exercised.
+The first S95 replay found inconsistent line framing between the two rate information lines. The implementation now frames each verbose result separately. An intermittent [missed DTR drop](../results/dtr-before.txt) was visible in a later trace. The virtual input decoder now records a falling edge even if DTR is raised again before the next poll. The bridge handles the drop during the serial read and wakes directly on IP232 connect. The physical watcher now compares with its last processed state. Physical results live in the separate ISP evidence repository.
 
-The guest uses IP232 flow-control emulation. It cannot demonstrate physical serial timing, real RTS/CTS gating, Windows driver stability, or the cause of high-speed packet loss. No live One, serial cable, external network or real Windows dialler was used. The separate r3/r4 ISP kits, firewall and Proxy ARP configuration remain unchanged.
+The guest uses IP232 flow-control emulation. It cannot demonstrate physical serial timing, real RTS/CTS gating, Windows driver stability, or the cause of high-speed packet loss. These VM checks use no real PC dialler, cable or external endpoint. The separate r3/r4 ISP kits, firewall and Proxy ARP configuration remain unchanged.
+
+## Phase 2.5 replay checks
+
+[repeat.py](../tests/repeat.py) fails on any failed guest assertion or a mismatch in five compiled outputs or their source manifest. The runner retains the second console transcript. The ownership test exercises devpts exclusion, alias contention, refusal of an occupied line, error unwinding, opt-out and exit. It checks the log for a busy tty. The logger saves errno before formatting because timestamp generation can replace the system error. The TTY status test reads both exclusive and shared descriptors, forbids another open during reporting, and checks the counters. Its virtual writer also injects interruptions, short writes and a hard failure mid-escape. Windows diagnostic probes check data-only replies and the edited identity. See [status](status.md) and [ownership](ownership.md).
+
+The first expanded test link omitted src/ip.c, required by the IP232 receive path. The corrected fixture links that dependency. Real serial results and earlier failed harness runs are recorded separately under OpenWrt-ISP/hardware/2026-12-29-r6-dual. The r7 audit refers to the old r5 tree. In r6 virtual output counts fully framed octets and retries interruptions and short writes. Physical stall recovery and general queuing remain open.
 
 ## Package the verified build
 
-Run `& $py tests/package.py` after the full replay. The script verifies the source manifest, installed executable, test completion and APK digest. It creates `dist/KiloBaud-Modem-r5-vm.zip` and a separate SHA-256 file. The archive includes the compiler inputs, configuration, GPL text, guest scripts, results and unsigned APK. Retain the sibling lab to repeat the VM tests. The archive is a development snapshot, without live deployment instructions. On the original checkout, [repeat.txt](../results/repeat.txt) summarises two independent runs of the final build. Replaying the VM refreshes the current logs while preserving this historical comparison.
+Run `& $py tests/package.py` after the full replay. The script verifies the source manifest, installed executable, test completion and APK digest. It creates `dist/KiloBaud-Modem-r6-vm.zip` and a separate SHA-256 file. The archive includes the compiler inputs, configuration, GPL text, guest scripts, results and unsigned APK. Retain the sibling lab to repeat the VM tests. The archive is a development snapshot, without live deployment instructions. After tests/repeat.py, [repeat.txt](../results/repeat.txt) summarises two independent runs of the final build. Repeat runs refresh this comparison. Package creation requires the recorded executable, APK and source manifest to match.
