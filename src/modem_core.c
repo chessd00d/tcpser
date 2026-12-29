@@ -70,6 +70,7 @@ modem_response get_connect_response(int speed, int level) {
 
 void mdm_init_config(modem_config *cfg) {
   int i = 0;
+  memset(cfg, 0, sizeof(*cfg));
   cfg->local_connect[0] = 0;
   cfg->remote_connect[0] = 0;
   cfg->local_answer[0] = 0;
@@ -334,6 +335,15 @@ int mdm_disconnect(modem_config* cfg, unsigned char force) {
   return 0;
 }
 
+// Commands emit their own final result. Suppress the asynchronous indication
+// while synchronously closing the line for ATH or a profile reset.
+void kb_hangup_silent(modem_config *cfg) {
+  int saved = cfg->send_responses;
+  cfg->send_responses = FALSE;
+  mdm_disconnect(cfg, FALSE);
+  cfg->send_responses = saved;
+}
+
 int mdm_parse_cmd(modem_config* cfg) {
   int done = FALSE;
   int index = 0;
@@ -376,6 +386,19 @@ int mdm_parse_cmd(modem_config* cfg) {
         done = TRUE;
         break;
       case 'O':
+        if (num > 1) {
+          cmd = AT_CMD_ERR;
+          break;
+        }
+        if (cfg->conn_type == MDM_CONN_NONE)
+          mdm_send_response(MDM_RESP_NO_CARRIER, cfg);
+        else {
+          cfg->is_cmd_mode = FALSE;
+          mdm_clear_break(cfg);
+          mdm_print_speed(cfg);
+        }
+        done = TRUE;
+        break;
       case 'A':
           mdm_answer(cfg);
           cmd = AT_CMD_END;
@@ -389,6 +412,10 @@ int mdm_parse_cmd(modem_config* cfg) {
         }
         break;
       case 'D':
+        if (end - start >= (int)sizeof(cfg->dialno)) {
+          cmd = AT_CMD_ERR;
+          break;
+        }
         if(end > start) {
           strncpy(cfg->dialno, (char *)command + start, end - start);
           cfg->dialno[end - start] = '\0';
@@ -398,7 +425,7 @@ int mdm_parse_cmd(modem_config* cfg) {
           cfg->last_dialno[end - start] = '\0';
           cfg->memory_dial = FALSE;
         } else if (num == 'L') {
-          strncpy(cfg->dialno, cfg->last_dialno, strlen(cfg->last_dialno));
+          memcpy(cfg->dialno, cfg->last_dialno, strlen(cfg->last_dialno) + 1);
           cfg->dial_type = cfg->last_dial_type;
           cfg->memory_dial = TRUE;
           mdm_write(cfg, (unsigned char *)cfg->crlf, 2);
@@ -428,7 +455,7 @@ int mdm_parse_cmd(modem_config* cfg) {
         break;
       case 'H':
           if(num == 0) {
-            mdm_disconnect(cfg, FALSE);
+            kb_hangup_silent(cfg);
           } else if(num == 1) {
             mdm_off_hook(cfg);
           } else
@@ -614,19 +641,27 @@ int mdm_handle_char(modem_config *cfg, unsigned char ch) {
     dce_write_char_raw(&cfg->dce_data, ch);
   if(cfg->is_cmd_started == TRUE) { // we previously got an 'AT'
     if(ch_raw == (cfg->s[S_REG_BS])) {
-      if(cfg->cur_line_idx == 0 && cfg->is_echo == TRUE) {
-        mdm_write_char(cfg, 'T');
+      if(cfg->cur_line_idx == 0) {
+        if (cfg->is_echo) mdm_write_char(cfg, 'T');
       } else {
         cfg->cur_line_idx--;
       }
     } else if(ch_raw == (unsigned char)(cfg->s[S_REG_CR])) {
       // we have a line, process.
       cfg->cur_line[cfg->cur_line_idx] = 0;
-      mdm_parse_cmd(cfg);
+      if (cfg->command_overflow) {
+        cfg->command_overflow = cfg->cur_line_idx = cfg->last_line_idx = 0;
+        mdm_send_response(MDM_RESP_ERROR, cfg);
+      } else {
+        mdm_parse_cmd(cfg);
+      }
       cfg->first_ch = 0;
       cfg->is_cmd_started = FALSE;
     } else {
-      cfg->cur_line[cfg->cur_line_idx++ % sizeof(cfg->cur_line)] = ch_raw;
+      if (cfg->cur_line_idx < (int)sizeof(cfg->cur_line) - 1)
+        cfg->cur_line[cfg->cur_line_idx++] = ch_raw;
+      else
+        cfg->command_overflow = TRUE;
     }
   } else if(cfg->first_ch) { // we already got our first char
     // if we received a 't' and the case of both chars is the same, start
@@ -636,6 +671,7 @@ int mdm_handle_char(modem_config *cfg, unsigned char ch) {
       LOG(LOG_ALL,"'T' parsed in serial stream, switching to command parse mode");
     } else if(ch_raw == '/') {
       LOG(LOG_ALL,"'/' parsed in the serial stream, replaying last command");
+      cfg->first_ch = 0;
       cfg->cur_line_idx = cfg->last_line_idx;
       mdm_parse_cmd(cfg);
       cfg->is_cmd_started = FALSE;
@@ -655,6 +691,12 @@ int mdm_clear_break(modem_config* cfg) {
   return 0;
 }
 
+void kb_flush_escape(modem_config *cfg) {
+  if (cfg->break_len && cfg->line_data.is_connected)
+    line_write(&cfg->line_data, cfg->escape_bytes, cfg->break_len);
+  mdm_clear_break(cfg);
+}
+
 int mdm_handle_timeout(modem_config *cfg) {
   if(cfg->pre_break_delay == TRUE && cfg->break_len == 3) {
     // pre and post break.
@@ -668,7 +710,7 @@ int mdm_handle_timeout(modem_config *cfg) {
     cfg->pre_break_delay = TRUE;
   } else if(cfg->pre_break_delay == TRUE && cfg->break_len > 0) {
     LOG(LOG_ALL, "Inter-break-char delay time exceeded");
-    mdm_clear_break(cfg);
+    kb_flush_escape(cfg);
   } else if(cfg->s[S_REG_INACTIVITY_TIME] != 0) {
     // timeout...
     LOG(LOG_INFO, "DTE communication inactivity timeout");
@@ -698,23 +740,18 @@ int mdm_parse_data(modem_config *cfg, unsigned char *data, int len) {
       mdm_handle_char(cfg, data[i]);
     }
   } else {
-    line_write(&cfg->line_data, data, len);
-    if(cfg->pre_break_delay == TRUE) {
-      for(i = 0; i < len; i++) {
-        if(dce_strip_parity(&cfg->dce_data, data[i])  == (unsigned char)cfg->s[S_REG_BREAK]) {
-          LOG(LOG_DEBUG, "Break character received");
-          cfg->break_len++;
-          if(cfg->break_len > 3) {  // more than 3, considered invalid
-            cfg->pre_break_delay = FALSE;
-            cfg->break_len = 0;
-          }
-        } else {
-          LOG(LOG_ALL, "Found non-break character, cancelling break");
-          // chars past +++
-          mdm_clear_break(cfg);
-        }
+    // Retain at most three candidate bytes until the post-guard expires.
+    // On a mismatch, forward every byte in order, including prior reads.
+    i = 0;
+    if (cfg->pre_break_delay && cfg->s[S_REG_BREAK] <= 127) {
+      while (i < len && cfg->break_len < 3 &&
+             dce_strip_parity(&cfg->dce_data, data[i]) == cfg->s[S_REG_BREAK]) {
+        cfg->escape_bytes[cfg->break_len++] = data[i++];
       }
+      if (i == len) return 0;
     }
+    kb_flush_escape(cfg);
+    line_write(&cfg->line_data, data + i, len - i);
   }
   return 0;
 }
@@ -730,7 +767,7 @@ int mdm_read(modem_config *cfg, unsigned char *data, int len) {
       res = 1;
     }
   } else {
-    res = dce_read(&cfg->dce_data, data, sizeof(data));
+    res = dce_read(&cfg->dce_data, data, len);
   }
   return res;
 }

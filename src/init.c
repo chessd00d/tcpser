@@ -115,7 +115,8 @@ int init(int argc,
         strncpy(cfg[i].inactive, optarg, sizeof(cfg[i].inactive));
         break;
       case 'i':
-        strncpy(cfg[i].cur_line, optarg, sizeof(cfg[i].cur_line));
+        if (strlen(optarg) >= sizeof(cfg[i].cur_line)) exit(EXIT_FAILURE);
+        strcpy(cfg[i].cur_line, optarg);
         cfg[i].cur_line_idx = strlen(cfg[i].cur_line);
         break;
       case 'I':
@@ -165,6 +166,7 @@ int init(int argc,
             cfg[i].line_speed = cfg[i - 1].line_speed;
             cfg[i].dce_data.is_ip232 = FALSE;
             strncpy((char *)cfg[i].cur_line, (char *)cfg[i - 1].cur_line, sizeof(cfg[i].cur_line));
+            cfg[i].cur_line_idx = cfg[i - 1].cur_line_idx;
             strncpy((char *)cfg[i].local_connect, (char *)cfg[i - 1].local_connect, sizeof(cfg[i].local_connect));
             strncpy((char *)cfg[i].remote_connect, (char *)cfg[i - 1].remote_connect, sizeof(cfg[i].remote_connect));
             strncpy((char *)cfg[i].local_answer, (char *)cfg[i - 1].local_answer, sizeof(cfg[i].local_answer));

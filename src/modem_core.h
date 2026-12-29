@@ -105,6 +105,8 @@ typedef struct modem_config {
   char cur_line[1024];
   int cur_line_idx;
   int last_line_idx;
+  int command_overflow;
+  unsigned char escape_bytes[3];
   // dailing information
   char dialno[256];
   char last_dialno[256];
@@ -123,6 +125,8 @@ typedef struct modem_config {
   char crlf[3];
 } modem_config;
 
+void kb_flush_escape(modem_config *cfg);
+void kb_hangup_silent(modem_config *cfg);
 void mdm_init(void);
 void mdm_init_config(modem_config *cfg);
 int mdm_set_control_lines(modem_config *cfg);

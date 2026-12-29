@@ -13,6 +13,7 @@
 #include "modem_core.h"
 #include "ip.h"
 #include "getcmd.h"
+#include "phone_book.h"
 
 #include "bridge.h"
 
@@ -48,7 +49,7 @@ int parse_ip_data(modem_config *cfg, unsigned char *data, int len) {
 
   if(cfg->line_data.is_data_received == FALSE) {
     cfg->line_data.is_data_received = TRUE;
-    if((data[0] == 0xff) || (data[0] == 0x1a)) {
+    if(!pb_sim_endpoint[0] && (data[0] == 0xff || data[0] == 0x1a)) {
       //line_write(cfg, (char*)TELNET_NOTICE,strlen(TELNET_NOTICE));
       LOG(LOG_INFO, "Detected telnet");
       // TODO add in telnet stuff
@@ -194,7 +195,6 @@ void *ip_thread(void *arg) {
           action_pending = TRUE;
         } else {
           LOG(LOG_DEBUG, "Read %d bytes from socket", res);
-          buf[res] = 0;
           parse_ip_data(cfg, buf, res);
         }
       }
@@ -344,7 +344,7 @@ void *bridge_task(void *arg) {
     FD_SET(cfg->cp[0][0], &readfs);
     ptimer = NULL;
     if(cfg->is_cmd_mode == FALSE) {
-      if(cfg->pre_break_delay == FALSE || cfg->break_len == 3) {
+      if (cfg->s[S_REG_BREAK] <= 127 && (!cfg->pre_break_delay || cfg->break_len == 3)) {
         LOG(LOG_ALL, "Setting timer for break delay");
         long long usec;
         usec = cfg->s[S_REG_GUARD_TIME] * 20000;
@@ -411,7 +411,7 @@ void *bridge_task(void *arg) {
       }
       mdm_set_control_lines(cfg);
     }
-    if (FD_ISSET(cfg->dce_data.ifd, &readfs)) {  // serial port
+    if (cfg->dce_data.is_connected && FD_ISSET(cfg->dce_data.ifd, &readfs)) {  // serial port
       LOG(LOG_DEBUG, "Data available on serial port");
       res = mdm_read(cfg, buf, sizeof(buf));
       if(res > 0) {
