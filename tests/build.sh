@@ -1,13 +1,26 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Guest init only. Refuse ordinary invocation before touching the host.
+if [ "$$" != 1 ] || [ "$0" != /kb-build ] || ! read -r guest </kb-guest.guard || [ "$guest" != kb-build ]; then
+    echo "Refusing to run outside the disposable kb-build VM" >&2
+    exit 64
+fi
 export PATH=/staging_dir/toolchain-aarch64_cortex-a53_gcc-14.3.0_musl/bin:/staging_dir/host/bin:/usr/bin:/bin:/usr/sbin:/sbin
 export STAGING_DIR=/staging_dir SOURCE_DATE_EPOCH=1797811200
-mount -t proc proc /proc
+mount -t proc proc /proc || exit 1
+grep -qw 'rdinit=/kb-build' /proc/cmdline || exit 64
 mount -t sysfs sysfs /sys
 mknod /dev/zero c 1 5
 mknod /dev/urandom c 1 9
 (
 set -e
 cd /work
+for script in /kb-build /kb-run; do
+    rc=0
+    sh "$script" || rc=$?
+    test "$rc" = 64
+done
+echo 'GUEST GUARDS PASS'
 cc=aarch64-openwrt-linux-musl-gcc
 "$cc" --version
 apk --version
@@ -21,7 +34,7 @@ mkdir -p payload/usr/bin payload/etc/tcpser
 cp tcpser payload/usr/bin/
 cp config/modem.conf payload/etc/tcpser/
 find payload -exec touch -d @1797811200 '{}' ';'
-apk mkpkg --info name:tcpser --info version:1.1.6_beta1-r7 --info arch:aarch64_cortex-a53 --info "description:KiloBaud-Modem Hayes serial modem" --info license:GPL-2.0-or-later --info origin:tcpser --info url:https://github.com/go4retro/tcpser --info "depends:libc libgcc1" --files payload --output tcpser.apk
+apk mkpkg --info name:tcpser --info version:1.1.6_beta1-r7 --info arch:aarch64_cortex-a53 --info "description:KiloBaud-Modem Hayes serial modem" --info license:GPL-2.0-or-later --info origin:tcpser --info url:https://github.com/chessd00d/tcpser --info "depends:libc libgcc1" --files payload --output tcpser.apk
 apk adbdump tcpser.apk
 for f in tcpser.apk probe tcpser ownership ttycheck; do
     sha256sum "$f"

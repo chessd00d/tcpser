@@ -1,5 +1,6 @@
+.\" KiloBaud-Modem modifications 2026-12-30, GPL-2.0-or-later
 .\"                                      Hey, EMACS: -*- nroff -*-
-.TH TCPSER 1 "July  5, 2006"
+.TH TCPSER 1 "30 December 2026"
 .SH NAME
 tcpser \- emulate a Hayes compatible modem
 .SH SYNOPSIS
@@ -16,12 +17,27 @@ command.
 \fBtcpser\fP turns a PC serial port into an emulated Hayes compatible modem that 
 uses TCP/IP for incoming and outgoing connections.  It can be used to allow 
 older applications and systems designed for modem use to operate on the
-Internet.  \fBtcpser\fP supports all standard Hayes commands, and understands
-extended and vendor proprietary commands (though it does not implement
-many of them).  \fBtcpser\fP can be used for both inbound and outbound connections.
-
+Internet.  \fBtcpser\fP implements a subset of the Hayes command set.
+Consult docs/AT-reference-r7.md for supported options and commands that
+only store settings or reply OK.
+The modem uses TCP for its backend. A PPP service must be provided separately.
+.PP
+With a physical serial port set the speed at both ends.
+The KiloBaud Internet reference configuration uses 57600 bit/s, 8N1 and RTS/CTS.
 .SH OPTIONS
 A summary of options is included below.
+.TP
+.B \-V
+Print the version and exit.
+.TP
+.BI \-f " file"
+Read factory settings and identity from this file.
+.TP
+.BI \-Z " port"
+Route outgoing simulator calls to 127.0.0.1 on this port.
+Use \-n digits=BUSY to simulate a busy destination.
+Specify loopback addresses separately on \-p and \-v to keep listeners local.
+With no \-f, simulator mode looks for /etc/tcpser/modem.conf.
 .TP
 .B \-h
 Show summary of options.

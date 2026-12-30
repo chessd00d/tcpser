@@ -1,5 +1,7 @@
 # KiloBaud KB-56 | AT command reference for r6 and r7
 
+**[Quick chart for r7](AT-chart-r7.md)** groups commands by what they actually do, including commands that accept a setting without acting on it.
+
 Use this guide for the KiloBaud-Modem fork in local simulator mode (`-Z`). The original r3 OpenWrt service has a different interpreter. Check the executable with `tcpser -V` on the server. The editable ATI strings alone cannot identify a build.
 
 | Find a command | What to look for |
@@ -82,4 +84,4 @@ The optional KiloBaud welcome message comes from pppd. Windows can hide it. The 
 - r6 is the tagged fallback at b76a642. Its ARM guest passed command, tty, profile, escape and PPP tests. Both physical Keyspan assignments passed both plain and banner runs, including DTR hangup and profile recall on process restart.
 - r7 also passed both physical assignments at 57600, including the country and rate probes, hardware flow control, rejection of a speed change and a malformed compound, three redial cases, clean DTR drops and profile recall. The VM covers additional input combinations. A physical test of every register or legacy command was outside the scope.
 - [Current VM log](../results/vm.log) records exact scripted results and intentional negative cases. The [Windows-style probe](../tests/probe.c) uses a virtual IP232 cable. The guest test also uses Linux pseudo-terminals. The physical reports live in the sibling OpenWrt-ISP hardware directory.
-- A replay of Windows commands using a Linux caller does not exercise Windows TAPI, the PC UART, dial-up routing or an alternate USB driver. The earlier real Windows COM1 result at 57600 belongs to r3. Review the [checkpoint](../CHECKPOINT.md) before selecting a build.
+- The original Windows COM1 trial used r3. A later physical test with r7 used the Windows 11 dialler on motherboard COM1 at 57600, a null-modem cable and a USA-19HS on the OpenWrt One. The call carried PPP traffic and verified file transfers in both directions. This is separate from the VM replay of Windows commands. It does not establish compatibility with every modem driver or prove that every command in the chart was exercised on hardware.

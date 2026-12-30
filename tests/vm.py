@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Build and test solely in the disconnected OpenWrt-ISP guests."""
 from pathlib import Path
 import base64, hashlib, os, subprocess, sys
@@ -9,6 +10,8 @@ root = Path(__file__).resolve().parents[1]
 os.chdir(root)
 lab = root.parent / "OpenWrt-ISP"
 build = lab / "build"
+if not (build / "mkvm.py").is_file():
+    raise SystemExit("Optional OpenWrt-ISP lab missing. For a standalone test use make check.")
 sys.path.insert(0, str(build))
 import mkvm as vm
 out = root / "build"
@@ -25,6 +28,7 @@ def guest(arm, entry):
     extra = out / (entry+".cpio")
     initrd = out / (entry+".initrd")
     raw = out / (entry+".log")
+    vm.add("kb-guest.guard", (entry+"\n").encode("ascii"), 0o100400)
     vm.out(extra)
     vm.entries.clear()
     with initrd.open("wb") as dest:
@@ -47,7 +51,9 @@ def compile_guest():
     for p in files:
         vm.add("work/"+p.as_posix(),p.read_bytes(),0o100644)
     vm.add('kb-build',Path("tests/build.sh").read_bytes())
+    vm.add('kb-run',Path("tests/run.sh").read_bytes())
     text = guest(False,'kb-build')
+    assert 'GUEST GUARDS PASS' in text, text[-1200:]
     print(text.split('BEGIN-')[0][-1600:])
     for name in ("tcpser.apk","probe","tcpser","ownership","ttycheck"):
         first,sep,chunk = text.partition("BEGIN-"+name+"\n")
@@ -57,7 +63,7 @@ def compile_guest():
         text = first+tail
         assert sha(out/name) in text
     (record/"build.log").write_text(text,encoding='utf8',newline='\n')
-    (record/"inputs.sha256").write_text(''.join(sha(p)+'  '+p.as_posix()+'\n' for p in files+[Path('tests/build.sh'),Path('tests/run.sh'),Path('tests/vm.py')]),newline='\n')
+    (record/"inputs.sha256").write_text(''.join(sha(p)+'  '+p.as_posix()+'\n' for p in files+[Path('tests/build.sh'),Path('tests/run.sh'),Path('tests/smoke.sh'),Path('tests/vm.py')]),newline='\n')
     print("BUILD PASS",sha(out/"tcpser.apk"))
 
 def run_guest():
@@ -69,11 +75,12 @@ def run_guest():
         vm.add(name,(out/name).read_bytes())
     vm.add('kbns',(lab/'dual-keyspan/kbns-one').read_bytes())
     vm.add("kb-run",Path("tests/run.sh").read_bytes())
+    vm.add("kb-smoke",Path("tests/smoke.sh").read_bytes())
     text = guest(True,'kb-run')
     text = "\n".join(line.rstrip() for line in text.splitlines())+"\n"
     (record/'vm.log').write_text(text,encoding='utf8',newline='\n')
     print(text[-1800:])
-    for mark in ("OWNERSHIP", "TTY STATUS", "IP232 COUNTERS", "STATUS", "STATUS DISABLED", "INVALID SETTINGS", "WINDOWS S95 AND RESULT ORDER",
+    for mark in ("LOCAL SMOKE", "OWNERSHIP", "TTY STATUS", "IP232 COUNTERS", "STATUS", "STATUS DISABLED", "INVALID SETTINGS", "WINDOWS S95 AND RESULT ORDER",
                  "REDIAL", "WINDOWS DIAGNOSTICS", "BINARY ESCAPE RESUME HANGUP", "DTR MODES AND CARRIER", "SHORT DTR PULSE",
                  "SAVE RECALL DISPLAY", "RESTART AND IDENTITY",
                  "DAMAGED PROFILE FALLBACK", "DIAL PAP IPCP PING CLEANUP", "KILOBAUD VM"):

@@ -1,4 +1,5 @@
-// KiloBaud-Modem, 2026-12-29. Preserve the original system error during logging.
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Modified by KiloBaud-Modem, 2026-12-29. Preserve the original system error during logging.
 #ifndef DEBUG_H
 #define DEBUG_H 1
 

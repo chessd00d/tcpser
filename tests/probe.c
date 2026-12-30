@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// ARM guest only. Exercise the installed modem on an IP232 virtual cable.
+// Exercise the emulator over IP232. Only the smoke mode is for a local build.
 #include <arpa/inet.h>
 #include <inttypes.h>
 #include <poll.h>
@@ -141,6 +141,19 @@ int main(int argc,char **argv) {
     return 0;
   }
   cmd("ATE0","ATE0\r" OK);
+  if(!strcmp(argv[1],"smoke")) {
+    cmd("AT",OK);
+    cmd(WIN,OK);
+    cmd(LOW,OK);
+    cmd("ATS95?","\r\n047" OK);
+    cmd("AT+GCI?","\r\n+GCI: B4" OK);
+    cmd("AT+IPR?","\r\n+IPR: 57600" OK);
+    cmd("AT+IFC?","\r\n+IFC: 2,2" OK);
+    cmd("ATL4",ERROR);
+    cmd("AT",OK);
+    puts("LOCAL SMOKE PASS");
+    return 0;
+  }
   if(!strcmp(argv[1],"disabled")) {
     cmd("AT$STATUS",ERROR);
     cmd("at$status",ERROR);

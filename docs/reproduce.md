@@ -1,8 +1,10 @@
-# Reproduce the KiloBaud-Modem r7 candidate
+# Optional OpenWrt integration lab for KiloBaud-Modem r7
+
+For a standalone Linux build run `make check` as described in the [quick start](../README.md). The following integration suite requires additional lab assets. **Never run tests/build.sh or tests/run.sh directly on a host.** They are guest init programs that mount filesystems, change guest settings and power off the guest. Each checks PID 1, the expected init path, a marker in the generated initramfs and the kernel rdinit option.
 
 ## Repository and provenance
 
-On 29 December 2026 the complete [tcpser repository](https://github.com/go4retro/tcpser) was cloned with `git clone --origin upstream --no-checkout https://github.com/go4retro/tcpser.git KiloBaud-Modem`. The local branch `kilobaud` started at `fe7feff4862406b277e009d14c219f5d16cf1222`. The pinned files were compared byte for byte with the local upstream source archive before editing. The upstream push URL is disabled in this copy. No external fork, push or release was made. The local commit identity is KiloBaud Development with an invalid placeholder address.
+On 29 December 2026 the complete [tcpser repository](https://github.com/go4retro/tcpser) was cloned with `git clone --origin upstream --no-checkout https://github.com/go4retro/tcpser.git KiloBaud-Modem`. The local branch `kilobaud` started at `fe7feff4862406b277e009d14c219f5d16cf1222`. The pinned files were compared byte for byte with the local upstream source archive before editing. The first twelve local commits use the project identity KiloBaud Development. The public fork is [chessd00d/tcpser](https://github.com/chessd00d/tcpser).
 
 The initial plan and GPL text were committed at `6702503`. The three original patches were applied with `git apply --index` and committed separately. Their SHA-256 digests are in the commit messages.
 
@@ -16,14 +18,14 @@ Use the checked-out fork directly. Do not apply the three patches again. The ups
 
 ## Offline replay
 
-The harness uses the existing Windows OpenWrt-ISP lab as a sibling directory. It needs the prepared lab assets, which are separate from the source ZIP. Local replay used Python 3.12.16, QEMU for Windows, an x86-64 Linux build guest and an ARM Cortex-A53 OpenWrt 25.12.7 guest. See [asset hashes](../results/lab.sha256). Keep the QEMU DLLs and share directory alongside the executables.
+The harness uses a separate Windows OpenWrt-ISP lab as a sibling directory. This repository alone does not supply the guest images, OpenWrt toolchain, mkvm.py or namespace helper. It needs the prepared lab assets, which are separate from the source ZIP. Local replay used Python 3.12.16, QEMU for Windows, an x86-64 Linux build guest and an ARM Cortex-A53 OpenWrt 25.12.7 guest. See [asset hashes](../results/lab.sha256). Keep the QEMU DLLs and share directory alongside the executables.
 
 For a clean lab, follow OpenWrt-ISP/REPRODUCE.md and lab/inputs.tsv from the existing project. The lab's `lab/replay.py compile` builds the compiler image via build/setup.py and build/mkvm.py. Its `lab/replay.py echo-test` prepares the ARM image with build/arm.py. Include the matching stock socat package in that image. The dedicated IP namespace helper is built by dual-keyspan/build-kbns.py. Retain any verified original assets. Recreating CPIOs with a different file inventory or order may change their hashes. This fork's harness only reads those sibling inputs.
 
 Run the following from the KiloBaud-Modem checkout using PowerShell. Substitute the Python executable if necessary. Use a single run at a time. Leave assertions enabled.
 
 ```powershell
-$py = "$env:USERPROFILE\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
+$py = 'python'
 & $py -B tests/repeat.py
 if ($LASTEXITCODE) { throw 'Repeat failed' }
 Get-Content results/vm.log | Select-String 'PASS$'
@@ -50,4 +52,4 @@ The first expanded test link omitted src/ip.c, required by the IP232 receive pat
 
 ## Package the verified build
 
-Run `& $py tests/package.py` after the full replay. The script verifies the source manifest, installed executable, test completion and APK digest. It creates `dist/KiloBaud-Modem-r7-vm.zip` and a separate SHA-256 file. The archive includes the compiler inputs, configuration, GPL text, guest scripts, results and unsigned APK. Retain the sibling lab to repeat the VM tests. The archive is a development snapshot, without live deployment instructions. After tests/repeat.py, [repeat.txt](../results/repeat.txt) summarises two independent runs of the final build. Repeat runs refresh this comparison. Package creation requires the recorded executable, APK and source manifest to match.
+Run `& $py tests/package.py` in a clean Git checkout after the full replay. The script verifies the source manifest, installed executable, test completion and APK digest. It creates `dist/KiloBaud-Modem-r7-vm.zip` and a separate SHA-256 file. The archive includes the compiler inputs, configuration, GPL text, guest scripts, results and unsigned APK. Retain the sibling lab to repeat the VM tests. The archive is a development snapshot, without live deployment instructions. After tests/repeat.py, [repeat.txt](../results/repeat.txt) summarises two independent runs of the final build. Repeat runs refresh this comparison. Package creation requires the recorded executable, APK and source manifest to match.

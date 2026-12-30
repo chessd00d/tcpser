@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Recreate both disconnected guests twice and compare their build outputs."""
 from pathlib import Path
 import hashlib

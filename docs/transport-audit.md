@@ -1,16 +1,16 @@
 # Transport audit for the next reliability release
 
-The initial working label was r7. That version number was used for Windows compatibility instead. The transport changes below remain proposals.
+Historical review of r5. See the [current status](../README.md) for the supported scope. The initial working label was r7. That version number was used for Windows compatibility instead. The transport changes below remain proposals.
 
 29 December 2026 · Phase 2.5 · design review only
 
 **First priority is to preserve the stream through a stall while keeping hangup responsive.** In r5, a blocked output can stall a worker indefinitely. A short write can silently lose the remainder. Increasing a buffer or adding a blocking write loop alone leaves one or both problems unresolved.
 
-The reference is the local `dist/KiloBaud-Modem-r5-vm.zip`, SHA-256 `9f9535cefed7065273f59bfaefac86e0a40a36c94c45ef0c9390ce14b8cc950d`. Function names below refer to that source. The separate ISP installer still targets r3. Recheck these findings against the final r6 tree before implementing r7. This review used local files only. All regression cases below are proposals.
+The reference is the local `dist/KiloBaud-Modem-r5-vm.zip`, SHA-256 `9f9535cefed7065273f59bfaefac86e0a40a36c94c45ef0c9390ce14b8cc950d`. Function names below refer to that source. The separate ISP installer still targets r3. Recheck observations against the current source before implementing a transport change. This review used local files only. All regression cases below are proposals.
 
 ## Evidence and limits
 
-The [dual-Keyspan record](../../OpenWrt-ISP/hardware/2026-12-29-r5-dual/README.md) reports four successful r5 PPP calls at 57600 and a carrier change after a second open of the modem tty. Use the existing descriptor for observations. In the separate direct serial experiment all 442,368 bytes arrived. After a receiver stop request, up to 28 additional bytes became readable at 57600 and 80 at 115200. This includes bytes already in flight or buffered. The experiment bypassed the modem and PPP. These measurements neither bound other adapters nor establish the cause of Windows COM1 loss.
+The dual-Keyspan record reports four successful r5 PPP calls at 57600 and a carrier change after a second open of the modem tty. Use the existing descriptor for observations. In the separate direct serial experiment all 442,368 bytes arrived. After a receiver stop request, up to 28 additional bytes became readable at 57600 and 80 at 115200. This includes bytes already in flight or buffered. The experiment bypassed the modem and PPP. These measurements neither bound other adapters nor establish the cause of Windows COM1 loss.
 
 ## Priority 0 · Preserve data and control
 
@@ -43,11 +43,11 @@ These totals cannot show what the PC consumed. Track queued, discarded, short-wr
 
 ## Priority 1 · Integration and adapter portability
 
-The [ISP installer](../../OpenWrt-ISP/KiloBaud-Persistent/install.sh) pins the r3 APK and executable hashes. On the One it selects `kmod-usb-serial-keyspan`. The [launcher](../../OpenWrt-ISP/KiloBaud-Persistent/files/run) accepts only ttyUSB0–99 and speed 57600. It waits for a character device, then calls `tcpser -Z 7701`. The [init service](../../OpenWrt-ISP/KiloBaud-Persistent/files/init) supervises modem and server separately with finite rapid-failure retries. A node can persist briefly during removal or return with another number. Avoid assuming that the first tty belongs to this line. Keep the fixed MVP rate, explicit device choice and one owner. For another adapter, provision its matching driver separately and validate its line capabilities. A ttyUSB name alone establishes none of them. Supporting ttyACM or native UART paths would require launcher review.
+The ISP installer pins the r3 APK and executable hashes. On the One it selects `kmod-usb-serial-keyspan`. The launcher accepts only ttyUSB0–99 and speed 57600. It waits for a character device, then calls `tcpser -Z 7701`. The init service supervises modem and server separately with finite rapid-failure retries. A node can persist briefly during removal or return with another number. Avoid assuming that the first tty belongs to this line. Keep the fixed MVP rate, explicit device choice and one owner. For another adapter, provision its matching driver separately and validate its line capabilities. A ttyUSB name alone establishes none of them. Supporting ttyACM or native UART paths would require launcher review.
 
 The physical contract is 8N1 with crossed TX/RX, common ground, RTS to peer CTS, and each DTR feeding peer DSR and DCD. `ser_get_control_lines` uses local DSR as caller DTR. `ser_set_control_lines` drives local DTR as carrier and rewrites the full signal mask. Prefer a targeted DTR update where supported to avoid disturbing driver-managed RTS. `kb_set_flow` requests CRTSCTS for &K3. CTS state alone cannot prove that transmission pauses. Software flow modes can consume XON/XOFF. Keep the binary PPP trial at &K3 with 8-bit data. IP232 accepts flow settings without implementing hardware gating.
 
-The server binds loopback, forks at most one socat child and starts [pppd](../../OpenWrt-ISP/KiloBaud-Persistent/files/peer) through a raw PTY. Physical flow control ends at the modem. TCP connect can succeed before the next PPP child is ready. Verify child exit and redial, including a queued second connection. Keep `-Z` bypassing Telnet detection for initial FF or 1A. Preserve ordering of CONNECT, the optional PPP welcome and binary traffic. Outside simulator mode, cover fragmented Telnet commands in `parse_ip_data`, encoded output in `line_write` and short file writes in `util.c:writeFile` separately.
+The server binds loopback, forks at most one socat child and starts pppd through a raw PTY. Physical flow control ends at the modem. TCP connect can succeed before the next PPP child is ready. Verify child exit and redial, including a queued second connection. Keep `-Z` bypassing Telnet detection for initial FF or 1A. Preserve ordering of CONNECT, the optional PPP welcome and binary traffic. Outside simulator mode, cover fragmented Telnet commands in `parse_ip_data`, encoded output in `line_write` and short file writes in `util.c:writeFile` separately.
 
 ## Proposed offline ARM VM regressions
 

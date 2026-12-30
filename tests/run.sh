@@ -1,7 +1,14 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Guest init only. Refuse ordinary invocation before touching the host.
+if [ "$$" != 1 ] || [ "$0" != /kb-run ] || ! read -r guest </kb-guest.guard || [ "$guest" != kb-run ]; then
+    echo "Refusing to run outside the disposable kb-run VM" >&2
+    exit 64
+fi
 # RAM-only ARM guest. A dummy loopback IP232 link connects the caller.
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
-mount -t proc proc /proc
+mount -t proc proc /proc || exit 1
+grep -qw 'rdinit=/kb-run' /proc/cmdline || exit 64
 mount -t sysfs sysfs /sys
 mkdir -p /var/lock /tmp/run /tmp/lock /tmp/log /dev/pts /var/run/ubus /var/state
 mount -t devpts -o ptmxmode=0666 devpts /dev/pts
@@ -16,6 +23,7 @@ sleep 2
 apk --no-network --no-progress add --allow-untrusted --force-non-repository /test/socat*.apk /tcpser.apk
 sha256sum /usr/bin/tcpser
 tcpser -V | grep -F 'KiloBaud-Modem r7'
+sh /kb-smoke /usr/bin/tcpser /probe /etc/tcpser/modem.conf
 /ownership >/tmp/owner.log 2>&1 || { cat /tmp/owner.log; exit 20; }
 cat /tmp/owner.log
 grep -iq "could not be opened (.*busy" /tmp/owner.log

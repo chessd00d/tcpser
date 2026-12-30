@@ -1,261 +1,93 @@
 # KiloBaud-Modem
 
-Local GPL-2.0-or-later fork of [Jim Brain's tcpser](https://github.com/go4retro/tcpser/tree/fe7feff4862406b277e009d14c219f5d16cf1222). The Phase 2.5 r7 candidate emulates a KiloBaud KB-56 on a 57600 bit/s serial link for the KiloBaud Internet MVP. Use 8N1, RTS/CTS and DTR. The physical link carries at most 5,760 bytes/s each way before PPP overhead.
+**[AT command chart for r7](docs/AT-chart-r7.md)** · [Full command reference](docs/AT-reference-r7.md) · [Factory settings](config/modem.conf) · [Licence](COPYING)
 
-The hardware reference for r5 is the annotated tag `kilobaud-r5-hardware` at fa9db11. The separate ISP repo stores that evidence at kilobaud-r5-evidence. r6 adds [Linux port ownership](docs/ownership.md), [AT$STATUS](docs/status.md) and Windows identity and data-class queries. R7 adds country, rate and flow probes and fixes last-number redial. Read the [transport audit](docs/transport-audit.md) for remaining limitations. Fixed 57600 remains the supported rate.
+A Hayes-style serial modem emulator derived from [Jim Brain's tcpser](https://github.com/go4retro/tcpser). Connect a vintage computer or a Windows dialler to a local TCP service, including a PPP server, using AT commands over RS-232. An IP232 client can take the place of the serial cable.
 
-- **[AT command reference for r6 and r7](docs/AT-reference-r7.md)** with [basic commands](docs/AT-basic-r7.md), [registers](docs/AT-registers-r7.md) and [how to save, restore and back up profiles](docs/AT-profiles-r7.md)
-- [Checkpoint and scope](CHECKPOINT.md)
-- [Edit the identity and defaults](config/modem.conf) · [Configuration reference](docs/configuration.md)
-- [AT commands and S95](docs/commands.md) · [Line controls](docs/controls.md) · [Saved profiles](docs/profiles.md)
-- [Reproduce the disconnected VM checks](docs/reproduce.md) · [Results](results/vm.log) · [GPL v2](COPYING)
+## Why we forked tcpser
 
-The package installs `/usr/bin/tcpser` and `/etc/tcpser/modem.conf`. The simulator flag `-Z` restricts outgoing calls to one loopback port and automatically picks up the installed settings. For the example VM, the equivalent modem process is
+We wanted an old computer to be able to dial an ISP again using its own modem driver, phone number and PPP software. Jim Brain's tcpser already gave us a way to connect serial programs to TCP services such as a BBS. Our work focuses on the parts a dialler depends on, from the first `AT` to a clean hangup and a second call.
+
+For example, the Windows Standard 56000 bps Modem used to stop before dialling because its quietest speaker setting, `L0`, returned `ERROR`. KiloBaud accepts the setting and remembers it. The speaker stays silent. By contrast, `&K3` really enables hardware flow control on a supported serial device. The [command chart](docs/AT-chart-r7.md) explains what each reply means.
+
+This branch builds **KiloBaud-Modem r7**. The executable remains `tcpser`. The reference serial connection is **57,600 bit/s in both directions, 8N1, RTS/CTS and DTR**. Set the same serial speed at both ends. The name KB-56 is configurable. No telephone line, modem tones, V.42 error correction or V.42bis compression are emulated.
+
+## How a call works
+
+```text
+Computer and dialler  <-- RS-232 null modem -->  KiloBaud-Modem
+                                                     |
+                                              loopback TCP (-Z)
+                                                     |
+                                    local service, e.g. a BBS or
+                                    socat -> pseudo-terminal -> pppd
+```
+
+In our OpenWrt One setup the modem owns the USB serial port. With `-Z`, a simulated number selects the same local service on every call unless it matches a busy entry. No telephone number is called. When the backend accepts the connection, the modem reports `CONNECT` and passes bytes between the two ends. The PPP server handles authentication and IP addresses. A BBS can instead present a text login directly to a terminal program.
+
+The goal is reliable operation with ordinary serial hardware and existing diallers. The Linux serial path uses the operating system's tty driver. There is no Keyspan-specific protocol in the emulator. For physical PPP, check that the adapter, driver and cable carry the control signals as well as data. We tested an OpenWrt One with a Keyspan USA-19HS and a Windows 11 caller on motherboard COM1 at 57,600 bit/s. Other adapters and vintage PCs need their own checks.
+
+## Build and check on Linux
+
+From the checked-out source directory, use a regular account with a C compiler supporting GNU C17, GNU Make, POSIX threads and a POSIX shell.
 
 ```sh
-tcpser -f /etc/tcpser/modem.conf -p 127.0.0.1:6400 -v 127.0.0.1:25232 -s 57600 -Z 7701 -n 08450796699=BUSY
+make
+./tcpser -V
+make check
 ```
 
-The VM supplies its own loopback service at port 7701 and the caller speaks IP232 on port 25232. The OpenWrt service normally supplies a physical device via `-d` instead of `-v`. TCP ports stay inside the VM. The PC sees Hayes commands and serial PPP. The r7 APK is a modem development build. Existing KiloBaud Internet installers and recovery kits pin their own versions. Keep them intact. The historical binaries and installation instructions below describe upstream tcpser and do not contain these changes.
+The check starts one temporary modem with a RAM-only profile and loopback listeners on 6400 and 25232. Keep both ports free. The client sends Windows modem initialisation strings and checks S95, country, rate and flow-control reports, an invalid command and recovery. Look for `LOCAL SMOKE PASS`. The test does not open a real serial port, dial a destination, install anything or need root. Run `make clean` to remove the executable, probe and object files.
 
----
+**Do not run `tests/build.sh` or `tests/run.sh` on your computer.** They are init programs for disposable VM images and include a guest power-off command. Read the [optional OpenWrt integration guide](docs/reproduce.md) before using the VM harness. The full integration lab requires separate assets. The local smoke test is independent of those assets.
 
-# Original upstream README
+## Try a local modem
 
-## Application
+For a virtual IP232 caller, leave a TCP service listening on 127.0.0.1 port 7701 and run the following from the source directory.
 
-TCPSER turns a PC serial port into an emulated Hayes compatible modem that 
-uses TCP/IP for incoming and outgoing connections.  It can be used to allow 
-older applications and systems designed for modem use to operate on the
-Internet.  TCPSER supports all standard Hayes commands, and understands
-extended and vendor proprietary commands (though it does not implement
-many of them).  TCPSER can be used for both inbound and outbound connections.
-
-## License
-
-TCPSER is distributed under the GPL 2.0 or later
-
-## Installation
-
-### macOS
-
-Install with [Homebrew](https://brew.sh/) by
-
-```
-brew tap rickard-von-essen/formulae
-brew install tcpser
+```sh
+./tcpser -f config/modem.conf -p 127.0.0.1:6400 -v 127.0.0.1:25232 -s 57600 -Z 7701 -n 5550100=BUSY
 ```
 
-## Executable/Building
+Connect the IP232 client to 127.0.0.1 port 25232. For a physical line replace `-v 127.0.0.1:25232` with `-d /dev/ttyUSB0`, using your actual RS-232 adapter. Close other programs that use the port. A computer-to-computer cable should cross transmit and receive and carry the modem control signals. Check [port ownership](docs/ownership.md) and [line controls](docs/controls.md).
 
-Simply clone the repository and use the appropriate make command to generate the executable.  If unsure, try the default make command first.
+| Caller input | Expected behaviour with the example above |
+| --- | --- |
+| `AT` | `OK` |
+| `ATI0` | KiloBaud KB-56 followed by `OK` |
+| `AT+IPR?` | Reports the configured rate of 57600 |
+| `ATDT5550100` | `BUSY` |
+| `ATDT5550101` | Connects to the local backend if it answers |
+| `+++` | With the required silence on each side, returns to command mode during a call |
+| `ATO` or `ATH` | Resumes the data stream or hangs up from command mode |
 
-| OS                  | Command                    |
-| ------------------- | -------------------------- |
-| Default/Linux/macOS | `make`                     |
-| Solaris             | `make -f Makefile.solaris` |
-| *BSD                | `gmake`                    |
-| Windows             | `make`                     |
+The `-Z` simulator option sends outgoing calls to the chosen loopback port. It does not set the listening addresses. Keep the explicit loopback bindings for local use. Ordinary tcpser operation without `-Z` can reach network destinations. Use only trusted clients.
 
-The application archive contains a pregenerated Windows 32 bit executable 
-(tcpser.exe).  No compilation should be required, though the GNU toolchain and 
-the CYGWIN POSIX libraries can be used to regenerate the executable if desired:
+## What changed from upstream
 
-Note that at least the cygwin1.dll library is required to operate tcpser under 
-Windows.  I recommend downloading a recent version from www.cygwin.com
+- Fixed serial flow-control changes that could disturb the selected baud rate. Added Windows-compatible `L0`, S95 result formatting, identification and diagnostic probes.
+- Added an isolated simulator destination, busy-number mapping and last-number redial. Improved escape handling and DTR behaviour for binary calls.
+- Added an editable identity, two per-line saved profiles, Linux port ownership and `AT$STATUS` diagnostics. See the [r6 and r7 AT reference](docs/AT-reference-r7.md) for exact behaviour, limitations and accepted commands that have no operational effect.
+- Added repeatable checks for Windows command sequences, serial ownership, IP232, modem settings and a dial-to-PPP exchange. See the [integration results](results/vm.log) and [repeat-build hashes](results/repeat.txt).
 
-## Operation
-```
-tcpser -d <dev> -s <speed> -l <log_level> -t <tracing options> ...
-```
--or-
+## Configuration and scope
 
-```
-tcpser -v <port> -s <speed> -l <log_level> -t <tracing options> ...
-```
-## Examples
-```
-tcpser -d /dev/ttyS0 -s 38400 -l 7 -tsSiI -i "s0=1" -p 6400
-```
-Will start tcpser on ttyS0 at 38400 bps, level 7 logging, tracing of
-inbound serial, outbound serial, inbound IP, outbound IP, init
-modem to answer after 1 ring, and listen for incoming connections on port
-6400
+Use [config/modem.conf](config/modem.conf) as the starting point. The development OpenWrt package installs it at `/etc/tcpser/modem.conf`. Use `-f` to select another file. For local testing set `profile_path=` to keep profiles in memory. The example default writes line zero to `/etc/tcpser/profile-0.bin` when settings are saved. Select a writable private location if you want persistent profiles. See [factory settings](docs/configuration.md) and [save, restore and backup](docs/AT-profiles-r7.md).
 
-```
-tcpser -v 25232 -s 38400 -l 4 -p 23
-```
-Will set up an ip232 port at 25232, report 38400 bps connections,
-level 4 logging, and listen for incoming connections on port 23.
+KiloBaud Internet is a separate ISP project. This repository supplies the emulator. A dial-up Internet service also needs a backend such as a TCP-to-PTY relay and pppd, plus suitable addressing and routing. The emulator retains ownership of the serial device throughout a call.
 
-tcpser -h will provide additional information
+The tested deployment is OpenWrt on Linux. Higher baud rates are experimental. Automatic baud detection is absent. The [transport review](docs/transport-audit.md) records open work on stalls and short writes. The legacy Solaris and IP232 utility makefiles have not been validated on their original platforms. The Windows 11 tests used Windows as the caller.
 
-tcpser can be configured to send the contents of a file upon:
+## Licence, authors and history
 
-| Event              | Flags |
-|--------------------|-------|
-| connect            | -c -C |
-| answer             | -a -A |
-| no-answer          | -I    |
-| busy               | -B    |
-| inactivity-timeout | -T    |
+KiloBaud-Modem continues tcpser under the **GNU General Public License, version 2 or later** (`GPL-2.0-or-later`). See the [full GPL version 2 text](COPYING) and [upstream licence statement](docs/upstream-README.md#license). The original notices and commit history are retained.
 
-For connect and answer, there are separate options for sending a file to the
-local serial connection (-c, -a) and the remote IP connection (-C, -A).  
+| Contributor | Work credited by upstream |
+| --- | --- |
+| Jim Brain | Original tcpser author |
+| Anthony Tolle | IP232 support |
+| [Gene Buckle (geneb)](https://github.com/geneb/tcpser) | Telnet fixes |
+| [Chris Osborn (fozztexx)](https://github.com/FozzTexx/tcpser) | Automatic parity detection and numerous fixes |
+| Peter Collingbourne | Original [manual page](man/tcpser.1) for Debian |
 
-If tcpser connects to a telnet service, it will negotiate the connection
-using the telnet protocol.  If telnet is detected, then tcpser will support
-RFC 856 (Telnet Binary Transmission), so that 8-bit file transfers will
-work correctly.
-
-tcpser can be configured to support multiple serial/ip232 ports on one TCP/IP
-port. Simply repeat the -s and -d/-v parameters on the command line for each
-serial/ip232 port to be configured.  Options s,S,a,A,c,C,I, and T will
-"propagate" to subsequent connections, unless they are redefined.  Defaults
-for s and S are 38400.  This configuration enables the operation of a
-multi-line BBS on one TCP/IP port.
-
-Frequently used addresses can be configured in the "phonebook", like so:
-```
-tcpser .... -nhome=jbrain.com:6400
-```
-This is also useful for systems that do not accept non-numeric phone numbers:
-```
-tcpser .... -n9169651701=bbs.fozztexx.com
-```
-One can even "hide" a regular IP address or DNS entry by aliasing it to
-something else:
-```
-tcpser .... -njbrain.com=bestbbs.com
-```
-At this point, phonebook support is very alpha, so use with care.
-
-## Emulation
-
-All of the standard Hayes commands should behave as expected.  Some of
-of the proprietary commands are not implemented, but should not cause
-errors.  
-
-Examples:
-
-| Command             | Effect                                             |
-|---------------------|----------------------------------------------------|
-| ats0=1              | set number of rings to answer                      |
-| ata                 | answer the line                                    |
-| ath0                | hang up                                            |
-| ats12?              | query S register 12                                |
-| ate0                | turn off echo                                      |
-| at&k3               | set flow control to RTS/CTS                        |
-| atdtjbrain.com:6400 | "dial" jbrain.com, port 6400 (defaults to port 23) |
-| atdl                | "dial" last number                                 |
-| a/                  | repeat last command                                |
-
-Commands can be chained, as on a regular modem:
-```
-ats0=1z&c1&k3%f0s3=13dtjbrain.com
-```
-tcpser supports the Hayes break sequence semantics, so +++ should operate
-correctly, even if the sequence of characters is used in normal data 
-transmissions.i
-
-## Cable
-
-tcpser can be used with a regular null modem cable, but it utilizes the DTR 
-line on the PC serial port to reflect the state of the DCD line as seen by the
-target system.  On a normal null-modem cable, DTR is mapped to DCD/DSR, which
-implies DSR will also reflect the state of DCD on the target machine.  However,
-some systems (notably those utilizing the 6551 ACIA communication IC) will not 
-transmit unless DSR is held high.  In this case, a quick qorkaround is to force
-DCD to be held high by adding -i"&c0" to the tcpser parameter list.  However,
-this also prevents normal operation of the DCD line, which is needed by some
-BBS systems.  A more permanent solution is to construct a modified null-modem
-cable or modify an existing cable to the following specifications:
-
-    PC      Target
-    
-    CTS-----RTS
-    RTS-----CTS
-    SND-----RCV
-    RCV-----SND
-    
-    DTR-----DCD
-    
-    DCD-+-+-DTR
-        | |
-    DSR-+ +-DSR
-    
-    GND-----GND
-
-This differs from a regular null-modem cable in that the target machine has DSR
-looped to DTR, not to DCD.  Note that this cable is directional.  
-
-Normally, the target machine will configure DSR to float to a high state if
-unconnected.  As well, PCs do not require a valid DSR line for operation.  Thus,
-a simpler cable can be constructed that is bi-directional:
-
-    CTS-----RTS
-    RTS-----CTS
-    SND-----RCV
-    RCV-----SND
-    DTR-----DCD
-    DCD-----DTR
-    GND-----GND
-
-Unless there are issues, we recommend this simplified version, as it can be 
-installed in either direction.  
-
-As an even simpler solution, many have simply taken a normal rs232 DE-9F to 
-DE-9M cable and removed pin 6 from the male end (DSR).  This is fine, but the
-cable must be installed between the null modem adapter and the target machine:
-
-    PC ----- null-modem adapter ----- cable with pin 6 removed ------ target machine
-
-Any other configuration will not work correctly.
-
-## Platform notes
-
-Win32 users should use /dev/ttyS0-3 for COM1-4.  At present, using "com1:"
-does not operate correctly.
-
-Raymond Day sends the following Ubuntu 7.10 autorun scripts:
-
-In:
-
-/etc/init.d/
-
-Make a file named something like tcpser with this code in it:
-```
-#!/bin/sh
-# Start tcpser at 1200 boud on both RS232 ports for Q-Link Reloaded.
-case "$1" in
-'start')
- tcpser -d /dev/ttyS0 -s 1200 -i"e0&k0&c0" -n"5551212"=66.135.39.36:5190&
- tcpser -d /dev/ttyS1 -p 6401 -s 1200 -i"e0&k0&c0" -n"5551212"=66.135.39.36:5190&
- ;;
-'stop')
- ;;
-*)
- echo "Usage: $0 { start | stop }"
- ;;
-esac
-exit 0
-```
-## Help
-
-tcpser has a small but active user community.  Help can be found by asking a 
-question in comp.sys.cbm, on the NEWNet #c64friends IRC channel, or by emailing
-the author.
-
----
-
-Jim Brain
-tcpser@jbrain.com
-www.jbrain.com
-
-Thanks:
-
-- The ip232 support was added by Anthony Tolle.
-- Telnet support fixes were added by Gene Buckle (geneb): https://github.com/geneb/tcpser
-- Automatic modem parity detection and numerous fixes were added by Chris Osborn (fozztexx): https://github.com/FozzTexx/tcpser
-
-
+Thanks also to everyone in the upstream Git history. The fork starts at [go4retro/tcpser commit fe7feff](https://github.com/go4retro/tcpser/tree/fe7feff4862406b277e009d14c219f5d16cf1222). The [original README](docs/upstream-README.md) and [change history](CHANGES) describe that project. The [development checkpoint](CHECKPOINT.md) records the KiloBaud changes and tests through 30 December 2026. Legacy Windows executables remain in Git history and are excluded from the current source tree.

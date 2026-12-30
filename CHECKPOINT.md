@@ -1,6 +1,16 @@
 # KiloBaud-Modem | 30 December 2026 UTC
 
-## Current checkpoint | r7 Windows compatibility
+## r7 publication candidate
+
+Start with the [README](README.md) and [AT command chart](docs/AT-chart-r7.md). The local release archive requires the chart, detailed reference, original credits, manual page and [GPL text](COPYING). The [upstream README](docs/upstream-README.md) records the GPL version 2 or later grant. The base is `fe7feff` and the hardware-tested r7 commit is `146bcda`.
+
+Two independent ARM guest builds passed the [integration tests](results/vm.log) with [matching hashes](results/repeat.txt). The executable matches the one tested on hardware. The unsigned development APK has a different digest because its project URL now points to the fork. Its package version remains `1.1.6_beta1-r7`. Use the hash to distinguish the builds. The guest runs exercised the loopback smoke script and checked that both VM init scripts refused normal invocation. The standalone desktop Linux `make check` target and the legacy platform makefiles still need independent platform checks.
+
+For a local check see the [Linux instructions](README.md#build-and-check-on-linux). To recreate the development ZIP with the separate lab assets follow the [reproduction guide](docs/reproduce.md). The VM and hardware reports cover different tests. The [AT reference](docs/AT-reference-r7.md#evidence-and-limits) records which results came from a physical Windows caller.
+
+The entries below are development records. Their deployment notes describe the state at the time of each test. For current instructions see the [README](README.md).
+
+## Historical checkpoint | r7 Windows compatibility
 
 **[AT command reference for r6 and r7](docs/AT-reference-r7.md)** includes the [basic interpreter](docs/AT-basic-r7.md), [S-registers](docs/AT-registers-r7.md), [profile storage and backup](docs/AT-profiles-r7.md) and [diagnostics](docs/status.md).
 

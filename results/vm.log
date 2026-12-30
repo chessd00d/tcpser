@@ -12,23 +12,60 @@ WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packa
 OK: 11.1 MiB in 133 packages
 ad76ffebf88c91ef1baadd06ec19349ae7ae11fe4cc2c2072bb12d88d8932d5f  /usr/bin/tcpser
 tcpser (KiloBaud-Modem r7, tcpser) 1.1.6_beta
-2026-12-29 23:58:47:281472893115696:FATAL:Unknown baud rate 12345
-2026-12-29 23:58:47:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
+/usr/bin/tcpser (KiloBaud-Modem r7, tcpser) 1.1.6_beta
+ATE0 => ATE0
+OK
 
-2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
+AT =>
+OK
+
+AT&FE0V1&C1&D2S95=47S0=0 =>
+OK
+
+ATS7=60L0M1&K3N1X3 =>
+OK
+
+ATS95? =>
+047
+OK
+
+AT+GCI? =>
++GCI: B4
+OK
+
+AT+IPR? =>
++IPR: 57600
+OK
+
+AT+IFC? =>
++IFC: 2,2
+OK
+
+ATL4 =>
+ERROR
+
+AT =>
+OK
+
+LOCAL SMOKE PASS
+Terminated
+2026-12-30 14:57:53:281473133694256:FATAL:Unknown baud rate 12345
+2026-12-30 14:57:53:281473133694256:FATAL:TTY /tmp/kb-alias-889 could not be opened (Resource busy)
+
+2026-12-30 14:57:53:281473133694256:FATAL:TTY /tmp/kb-alias-889 could not be opened (Resource busy)
 
 OWNERSHIP lock, alias, speed and explicit release OK
-2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
+2026-12-30 14:57:53:281473133694256:FATAL:TTY /tmp/kb-alias-889 could not be opened (Resource busy)
 
 OWNERSHIP proc check and opt-out OK
-2026-12-29 23:58:48:281472893115696:FATAL:Could not initialise serial device /dev/pts/0 (I/O error)
+2026-12-30 14:57:53:281473133694256:FATAL:Could not initialise serial device /dev/pts/0 (I/O error)
 
 OWNERSHIP setup failure cleanup OK
-2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
+2026-12-30 14:57:53:281473133694256:FATAL:TTY /tmp/kb-alias-889 could not be opened (Resource busy)
 
-2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
+2026-12-30 14:57:53:281473133694256:FATAL:TTY /tmp/kb-alias-889 could not be opened (Resource busy)
 
-2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
+2026-12-30 14:57:53:281473133694256:FATAL:TTY /tmp/kb-alias-889 could not be opened (Resource busy)
 
 OWNERSHIP contender, exit, SIGTERM and SIGINT recovery OK
 OWNERSHIP PASS
@@ -75,6 +112,7 @@ AT =>
 OK
 
 STATUS DISABLED PASS
+Terminated
 ATE0 => ATE0
 OK
 
@@ -588,7 +626,6 @@ ATZ2 =>
 ERROR
 
 SAVE RECALL DISPLAY PASS
-Terminated
 ATS95? =>
 047
 OK
@@ -632,7 +669,7 @@ OK
 
 RESTART AND IDENTITY PASS
 Terminated
-2026-12-29 23:59:16:281473269414672:WARN:Invalid modem profiles in /etc/tcpser/profile-0.bin, using factory settings
+2026-12-30 14:58:21:281473277524752:WARN:Invalid modem profiles in /etc/tcpser/profile-0.bin, using factory settings
 ATE0 => ATE0
 OK
 
@@ -642,7 +679,7 @@ OK
 
 DAMAGED PROFILE FALLBACK PASS
 Terminated
-2026/12/29 23:59:18 socat[897] W exiting on signal 15
+2026/12/30 14:58:23 socat[911] W exiting on signal 15
 Using interface ppp710
 Connect: ppp710 <--> /dev/pts/1
 PAP peer authentication succeeded for demo
@@ -691,5 +728,6 @@ Terminating on signal 15
 Modem hangup
 Connection terminated.
 DIAL PAP IPCP PING CLEANUP PASS
+Terminated
 KILOBAUD VM PASS
-[   52.207861] reboot: Power down
+[   54.116384] reboot: Power down

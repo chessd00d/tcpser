@@ -173,3 +173,6 @@ obj-*
 archive
 tcpser
 src/*.o
+/tcpser.exe
+/ip232test.exe
+/ip232test

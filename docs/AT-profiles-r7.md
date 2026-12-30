@@ -45,7 +45,7 @@ Profiles exclude identification strings, country code, diagnostics and exclusive
 
 ### Reading the active profile
 
-This excerpt comes from the [r6 restart log](../../OpenWrt-ISP/hardware/2026-12-29-r6-dual/banner4/output) after `ATZ1`. The intermediate register rows are omitted here.
+This excerpt comes from the r6 restart log after `ATZ1`. The intermediate register rows are omitted here.
 
 ```text
 ACTIVE PROFILE
@@ -80,7 +80,7 @@ At startup the modem reads the factory settings, loads the line's profile file i
 | Overnight trial using `/tmp/profile-{line}.bin` | The first line can reload `/tmp/profile-0.bin` if the same temporary filesystem and file still exist | OpenWrt clears this RAM-backed storage |
 | Installed template using `/etc/tcpser/profile-{line}.bin` | Reloads the saved record | Normally survives a reboot on writable persistent storage. Firmware replacement and factory reset require separate planning. |
 
-In the [recorded r6 trial](../../OpenWrt-ISP/hardware/2026-12-29-r6-dual/README.md), the modem recovered S95 values 3 and 47 from slots 0 and 1 after a process restart. The temporary file was 91 bytes with mode 0600. The trial used a private temporary mount that disappeared at teardown. This establishes restart behaviour only.
+In the recorded r6 trial, the modem recovered S95 values 3 and 47 from slots 0 and 1 after a process restart. The temporary file was 91 bytes with mode 0600. The trial used a private temporary mount that disappeared at teardown. This establishes restart behaviour only.
 
 ### When writes happen
 
@@ -106,9 +106,9 @@ Exit the disposable instance to discard its RAM-only slots. To return a normal i
 
 ## Backup, reset and recovery on OpenWrt
 
-1. **Identify the running version and paths.** The original [r3 launcher](../../OpenWrt-ISP/KiloBaud-Persistent/files/run) reads UCI settings from `/etc/config/tcpser`, including device and speed. Its installation pins the older binary. The r6/r7 profile mechanism belongs to the newer modem. Restarting the installed r3 service after a temporary test can bring back r3. UCI section `line1` and profile index zero are separate naming conventions.
+1. **Identify the running version and paths.** The original r3 launcher reads UCI settings from `/etc/config/tcpser`, including device and speed. Its installation pins the older binary. The r6/r7 profile mechanism belongs to the newer modem. Restarting the installed r3 service after a temporary test can bring back r3. UCI section `line1` and profile index zero are separate naming conventions.
 2. **Back up before changing files.** Disconnect the caller and stop the process that owns the line. Copy the actual factory file and every generated profile file to a private off-device location. Include temporary files you want to retain before their mount disappears. Record the modem version, line order, launcher arguments and paths. Preserve the matching software package separately.
-3. **Check firmware backup coverage.** The r3 [keep list](../../OpenWrt-ISP/KiloBaud-Persistent/files/keep) includes `/etc/tcpser/`. Inspect `sysupgrade -l` and the resulting backup archive for each actual file. Custom paths need their own coverage. Keep a separate copy of anything under `/tmp`. A configuration backup alone cannot ensure the same modem binary will run after an upgrade.
+3. **Check firmware backup coverage.** The r3 keep list includes `/etc/tcpser/`. Inspect `sysupgrade -l` and the resulting backup archive for each actual file. Custom paths need their own coverage. Keep a separate copy of anything under `/tmp`. A configuration backup alone cannot ensure the same modem binary will run after an upgrade.
 4. **Choose the reset you want.** For a temporary reset use `AT&F`. To clear both slots and the saved selector, stop the owner and move that line's binary file to a backup location outside its configured path. Restart the same modem with the same factory file. The factory `startup=` setting applies again. Other lines keep their own files.
 5. **Restore with the owner stopped.** Put the matching factory file and each saved binary back at their original paths. Restore the correct service owner and private permissions, normally mode 0600 for generated files. Start the intended modem version. Check `AT&V`, the startup selector and a known register before letting a dialler initialise it.
 
