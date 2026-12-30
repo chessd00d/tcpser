@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Make a local r7 development archive after both disconnected VM checks."""
+"""Package v0.1.0 (r7) after both disconnected VM checks."""
 from pathlib import Path
 import hashlib, os, subprocess, zipfile
 
@@ -46,7 +46,7 @@ assert not missing, f'Missing release files: {sorted(missing)}'
 items['tcpser-1.1.6_beta1-r7.apk']=apk.read_bytes()
 items['SHA256SUMS']=''.join(hashlib.sha256(data).hexdigest()+'  '+key+'\n'
                             for key,data in sorted(items.items())).encode()
-out=Path('dist/KiloBaud-Modem-r7-vm.zip')
+out=Path('dist/KiloBaud-Modem-v0.1.0-r7.zip')
 out.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(out,'w') as z:
     for name,data in sorted(items.items()):

@@ -1,5 +1,7 @@
 # KiloBaud-Modem
 
+> **AI disclosure** — We used OpenAI Codex to help engineer, test and document the KiloBaud changes to tcpser. The [original project and its contributors](#licence-authors-and-history) are credited below.
+
 **[AT command chart for r7](docs/AT-chart-r7.md)** · [Full command reference](docs/AT-reference-r7.md) · [Factory settings](config/modem.conf) · [Licence](COPYING)
 
 A Hayes-style serial modem emulator derived from [Jim Brain's tcpser](https://github.com/go4retro/tcpser). Connect a vintage computer or a Windows dialler to a local TCP service, including a PPP server, using AT commands over RS-232. An IP232 client can take the place of the serial cable.
@@ -10,7 +12,7 @@ We wanted an old computer to be able to dial an ISP again using its own modem dr
 
 For example, the Windows Standard 56000 bps Modem used to stop before dialling because its quietest speaker setting, `L0`, returned `ERROR`. KiloBaud accepts the setting and remembers it. The speaker stays silent. By contrast, `&K3` really enables hardware flow control on a supported serial device. The [command chart](docs/AT-chart-r7.md) explains what each reply means.
 
-This branch builds **KiloBaud-Modem r7**. The executable remains `tcpser`. The reference serial connection is **57,600 bit/s in both directions, 8N1, RTS/CTS and DTR**. Set the same serial speed at both ends. The name KB-56 is configurable. No telephone line, modem tones, V.42 error correction or V.42bis compression are emulated.
+Our first public release is **[KiloBaud-Modem v0.1.0 (r7)](https://github.com/chessd00d/tcpser/releases/tag/v0.1.0)**. The executable remains `tcpser` and reports engineering revision r7. The reference serial connection is **57,600 bit/s in both directions, 8N1, RTS/CTS and DTR**. Set the same serial speed at both ends. The name KB-56 is configurable. No telephone line, modem tones, V.42 error correction or V.42bis compression are emulated.
 
 ## How a call works
 
