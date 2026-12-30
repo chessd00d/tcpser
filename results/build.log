@@ -1,4 +1,4 @@
-[    0.820761] intel_powerclamp: CPU does not support MWAIT
+[    0.793954] intel_powerclamp: CPU does not support MWAIT
 aarch64-openwrt-linux-musl-gcc (OpenWrt GCC 14.3.0 r33553-be3d18fc70) 14.3.0
 Copyright (C) 2024 Free Software Foundation, Inc.
 This is free software; see the source for copying conditions.  There is NO
@@ -29,8 +29,8 @@ aarch64-openwrt-linux-musl-gcc src/bridge.o src/debug.o src/getcmd.o src/ip.o sr
 # ADB block, size: 584, compat: 0, ver: 0
 info:
   name: tcpser
-  version: 1.1.6_beta1-r6
-  hashes: f477baa20b329107a69a7ad828ea2aa56e6dde3e
+  version: 1.1.6_beta1-r7
+  hashes: 5f4a1cee7b76fd08431ed4a3238c3fd649ce4fe0
   description: KiloBaud-Modem Hayes serial modem
   arch: aarch64_cortex-a53
   license: GPL-2.0-or-later
@@ -61,9 +61,9 @@ paths: # 5 items
           mode: 0644
           user: root
           group: root
-        size: 871
+        size: 936
         mtime: 2026-12-21 00:00:00
-        hash: e7e380f5114e6f6bd8b7ee05f5a02d452f8d7683d0f6ddd21e2fd06fef5112ea
+        hash: 1757e645b3eb2f6b791e1551ecd0c90957dac8e6eb8b9e182cb24e06f24cb933
   - name: usr
     acl:
       mode: 0755
@@ -82,17 +82,17 @@ paths: # 5 items
           group: root
         size: 133016
         mtime: 2026-12-21 00:00:00
-        hash: 198956ca0b6e9379344da846f64cf2e430cc2c4784d1e8602e2977627335f011
-# data block, size: 879
+        hash: ad76ffebf88c91ef1baadd06ec19349ae7ae11fe4cc2c2072bb12d88d8932d5f
+# data block, size: 944
 # data block, size: 133024
-e218ec4350d6ece09bb04ac46cd36b4ec630e7728832a4c7dd64fcadd92dccd8  tcpser.apk
+2c78c1b8dc8b8d39c6367f70735a3c25c220699d542de52b0db028d7e365701a  tcpser.apk
 
-b22b684d58d38779c98bc04a138f9ac75ba346b639485dfaf49b43c7d929925e  probe
+496f60cab1a1fd4522660621c22decc3f6156c6801b7986b9df0866244200786  probe
 
-198956ca0b6e9379344da846f64cf2e430cc2c4784d1e8602e2977627335f011  tcpser
+ad76ffebf88c91ef1baadd06ec19349ae7ae11fe4cc2c2072bb12d88d8932d5f  tcpser
 
 0e09b19b74dd395864905145d9c7802ef7ddcf69a9f03695ddb35fcaf55271ed  ownership
 
 575af6fd4736087c7d4f34a964917552f8a398f3049874e7269eefca99d7bfb0  ttycheck
 
-[   34.193356] reboot: Power down
+[   36.046987] reboot: Power down

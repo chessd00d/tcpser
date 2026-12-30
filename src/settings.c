@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // KiloBaud-Modem, 2026-12-29. Per-line factory settings and information.
 #include <stdio.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -8,11 +9,13 @@
 
 struct kb_settings {
   char identity[8][128];
+  char country[3];
   char profile[256];
 };
 
 struct keys_seen {
   unsigned char identity[8];
+  unsigned char country;
   unsigned char profile;
   unsigned char reg[S_REG_MAX_ARRAY_SIZE];
   unsigned char option[13];
@@ -71,6 +74,14 @@ static int parse_setting(modem_config *c, char *key, int line, struct keys_seen 
     if (n < 0 || n > 7 || seen->identity[n]++ ||
         strlen(value) >= sizeof(c->settings->identity[n])) return -1;
     strcpy(c->settings->identity[n], value);
+    return 0;
+  }
+  if (!strcmp(key, "country")) {
+    if (seen->country++ || strlen(value) != 2 ||
+        strspn(value, "0123456789ABCDEFabcdef") != 2) return -1;
+    for (int i = 0; i < 2; ++i)
+      c->settings->country[i] = (char)toupper((unsigned char)value[i]);
+    c->settings->country[2] = '\0';
     return 0;
   }
   if (!strcmp(key, "profile_path")) {
@@ -169,6 +180,10 @@ fail:
   fclose(file);
   free(staged.settings);
   return -1;
+}
+
+const char *kb_country(modem_config *cfg) {
+  return cfg->settings && cfg->settings->country[0] ? cfg->settings->country : "B4";
 }
 
 /* Emit printable information separately from the final OK result. */

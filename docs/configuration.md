@@ -21,6 +21,7 @@ ati4=KiloBaud Internet Systems
 
 | Key | Values | Meaning |
 | --- | --- | --- |
+| country | Two hexadecimal digits, default B4 | r7 only. Selects the simulated +GCI identity. No regulatory or dialling effect. |
 | `echo` | 0, 1 | E, command echo off or on |
 | `quiet` | 0, 1 | Q, send or suppress result codes. Information requested by ATI and &V remains visible. |
 | `verbose` | 0, 1 | V, numeric or text results |

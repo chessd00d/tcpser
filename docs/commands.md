@@ -1,4 +1,6 @@
-# Behaviour of the r6 candidate
+# Behaviour of the r7 candidate
+
+See the [versioned AT reference](AT-reference-r7.md) for command-by-command behaviour, including changes from r6.
 
 The reference is the Windows Standard 56000 bps Modem command sequence and the [Conexant AT reference, S95 on page 137](https://www.arcelect.com/IML56_modem_AT_commands.pdf#page=137). The modem is a simulator. No analogue modulation, error correction or modem compression is negotiated.
 

@@ -74,7 +74,7 @@ def run_guest():
     (record/'vm.log').write_text(text,encoding='utf8',newline='\n')
     print(text[-1800:])
     for mark in ("OWNERSHIP", "TTY STATUS", "IP232 COUNTERS", "STATUS", "STATUS DISABLED", "INVALID SETTINGS", "WINDOWS S95 AND RESULT ORDER",
-                 "WINDOWS DIAGNOSTICS", "BINARY ESCAPE RESUME HANGUP", "DTR MODES AND CARRIER", "SHORT DTR PULSE",
+                 "REDIAL", "WINDOWS DIAGNOSTICS", "BINARY ESCAPE RESUME HANGUP", "DTR MODES AND CARRIER", "SHORT DTR PULSE",
                  "SAVE RECALL DISPLAY", "RESTART AND IDENTITY",
                  "DAMAGED PROFILE FALLBACK", "DIAL PAP IPCP PING CLEANUP", "KILOBAUD VM"):
         assert mark+" PASS" in text.splitlines(), mark

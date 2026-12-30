@@ -1,4 +1,6 @@
-# Transport audit for r7
+# Transport audit for the next reliability release
+
+The initial working label was r7. That version number was used for Windows compatibility instead. The transport changes below remain proposals.
 
 29 December 2026 · Phase 2.5 · design review only
 

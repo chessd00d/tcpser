@@ -8,27 +8,27 @@ WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packa
 WARNING: opening from cache https://downloads.openwrt.org/releases/25.12.7/packages/aarch64_generic/video/packages.adb: No such file or directory
 (1/2) Installing socat (1.8.1.3-r1)
   Executing socat-1.8.1.3-r1.post-install
-(2/2) Installing tcpser (1.1.6_beta1-r6)
+(2/2) Installing tcpser (1.1.6_beta1-r7)
 OK: 11.1 MiB in 133 packages
-198956ca0b6e9379344da846f64cf2e430cc2c4784d1e8602e2977627335f011  /usr/bin/tcpser
-tcpser (KiloBaud-Modem r6, tcpser) 1.1.6_beta
-2026-12-29 23:45:08:281473804873008:FATAL:Unknown baud rate 12345
-2026-12-29 23:45:08:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+ad76ffebf88c91ef1baadd06ec19349ae7ae11fe4cc2c2072bb12d88d8932d5f  /usr/bin/tcpser
+tcpser (KiloBaud-Modem r7, tcpser) 1.1.6_beta
+2026-12-29 23:58:47:281472893115696:FATAL:Unknown baud rate 12345
+2026-12-29 23:58:47:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
 
-2026-12-29 23:45:08:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
 
 OWNERSHIP lock, alias, speed and explicit release OK
-2026-12-29 23:45:08:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
 
 OWNERSHIP proc check and opt-out OK
-2026-12-29 23:45:08:281473804873008:FATAL:Could not initialise serial device /dev/pts/0 (I/O error)
+2026-12-29 23:58:48:281472893115696:FATAL:Could not initialise serial device /dev/pts/0 (I/O error)
 
 OWNERSHIP setup failure cleanup OK
-2026-12-29 23:45:09:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
 
-2026-12-29 23:45:09:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
 
-2026-12-29 23:45:09:281473804873008:FATAL:TTY /tmp/kb-alias-866 could not be opened (Resource busy)
+2026-12-29 23:58:48:281472893115696:FATAL:TTY /tmp/kb-alias-867 could not be opened (Resource busy)
 
 OWNERSHIP contender, exit, SIGTERM and SIGINT recovery OK
 OWNERSHIP PASS
@@ -56,6 +56,9 @@ IP232 COUNTERS PASS
 /tmp/bad:1: invalid modem setting or read error
 /tmp/bad:1: invalid modem setting or read error
 /tmp/bad:1: invalid modem setting or read error
+/tmp/bad:1: invalid modem setting or read error
+/tmp/bad:1: invalid modem setting or read error
+/tmp/bad:1: invalid modem setting or read error
 /tmp/bad:2: invalid modem setting or read error
 /tmp/bad: profile storage must differ from factory settings
 INVALID SETTINGS PASS
@@ -72,7 +75,6 @@ AT =>
 OK
 
 STATUS DISABLED PASS
-Terminated
 ATE0 => ATE0
 OK
 
@@ -128,6 +130,138 @@ ERROR
 
 AT#CLS? =>
 0
+OK
+
+AT+GCI? =>
++GCI: B4
+OK
+
+AT+GCI=? =>
++GCI: (B4)
+OK
+
+AT+GCI=00 =>
+ERROR
+
+AT+IPR? =>
++IPR: 57600
+OK
+
+AT+IPR=? =>
++IPR: (57600)
+OK
+
+AT+IPR=115200 =>
+ERROR
+
+AT+IFC=? =>
++IFC: (0,1,2),(0,1,2)
+OK
+
+AT+IFC=0,0 =>
+OK
+
+AT+IFC? =>
++IFC: 0,0
+OK
+
+AT+IFC=1,1 =>
+OK
+
+AT+IFC? =>
++IFC: 1,1
+OK
+
+AT&K6 =>
+OK
+
+AT+IFC? =>
+ERROR
+
+at+ifc=2,2 =>
+OK
+
+AT+IFC=0,2 =>
+ERROR
+
+AT+IFC=0,0Q1 =>
+ERROR
+
+AT+IFC=3,3 =>
+ERROR
+
+AT+IPR?Q1 =>
+ERROR
+
+AT+UNKNOWNQ1 =>
+ERROR
+
+ATQ1+IFC? =>
+ERROR
+
+AT&D0Q1+IFC? =>
+ERROR
+
+AT&D0Q1#CLS? =>
+ERROR
+
+AT =>
+OK
+
+AT+IFC? =>
++IFC: 2,2
+OK
+
+AT+IPR? =>
++IPR: 57600
+OK
+
+ATDL =>
+ERROR
+
+AT =>
+OK
+
+ATQ2X0 =>
+OK
+
+ATDT08450796699 =>
+NO CARRIER
+
+ATX1 =>
+OK
+
+ATDL =>
+NO CARRIER
+
+ATX2 =>
+OK
+
+ATDL =>
+NO CARRIER
+
+ATX3 =>
+OK
+
+ATDL =>
+BUSY
+
+ATX4 =>
+OK
+
+ATDL =>
+BUSY
+
+ATX5 =>
+ERROR
+
+ATH =>
+OK
+
+AT&FE0V1&C1&D2S95=47S0=0 =>
+OK
+
+ATS7=60L0M1&K3N1X3 =>
 OK
 
 WINDOWS DIAGNOSTICS PASS
@@ -210,7 +344,7 @@ PORT=IP232 OWNER=VIRTUAL
 DTE=57600 DCE=57600 IN=NA OUT=NA
 FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
 DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
-RX_BYTES=356 TX_BYTES=434
+RX_BYTES=723 TX_BYTES=866
 OK
 
 A/ =>
@@ -221,7 +355,7 @@ PORT=IP232 OWNER=VIRTUAL
 DTE=57600 DCE=57600 IN=NA OUT=NA
 FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
 DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
-RX_BYTES=358 TX_BYTES=660
+RX_BYTES=725 TX_BYTES=1092
 OK
 
 AT$STAT =>
@@ -254,7 +388,7 @@ PORT=IP232 OWNER=VIRTUAL
 DTE=57600 DCE=57600 IN=NA OUT=NA
 FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
 DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
-RX_BYTES=459 TX_BYTES=949
+RX_BYTES=826 TX_BYTES=1382
 ATQ0V0 =>
 0
 
@@ -269,7 +403,7 @@ PORT=IP232 OWNER=VIRTUAL
 DTE=57600 DCE=57600 IN=NA OUT=NA
 FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
 DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
-RX_BYTES=487 TX_BYTES=1179
+RX_BYTES=854 TX_BYTES=1613
 0
 
 ATV1 =>
@@ -295,6 +429,29 @@ ATDT01865123123 =>
 
 CONNECT 57600
 
+ATDL =>
++MCR: NONE
+
++MRR: 57600
+
++ER: NONE
+
++DR: NONE
+
+CONNECT 57600
+
+ATDT+441865123123 =>
++MCR: NONE
+
++MRR: 57600
+
++ER: NONE
+
++DR: NONE
+
+CONNECT 57600
+
+REDIAL PASS
 WINDOWS S95 AND RESULT ORDER PASS
 ATS95=0S12=10 =>
 OK
@@ -310,7 +467,7 @@ PORT=IP232 OWNER=VIRTUAL
 DTE=57600 DCE=57600 IN=NA OUT=NA
 FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
 DCD=1 DTR=1 CTS=NA MODE=COMMAND CONNECTED=1
-RX_BYTES=1100 TX_BYTES=2397
+RX_BYTES=1490 TX_BYTES=3003
 OK
 
 ATO =>
@@ -369,7 +526,7 @@ PORT=IP232 OWNER=VIRTUAL
 DTE=57600 DCE=57600 IN=NA OUT=NA
 FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
 DCD=1 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
-RX_BYTES=1255 TX_BYTES=2872
+RX_BYTES=1645 TX_BYTES=3478
 OK
 
 AT&C1 =>
@@ -383,7 +540,7 @@ PORT=IP232 OWNER=VIRTUAL
 DTE=57600 DCE=57600 IN=NA OUT=NA
 FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
 DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
-RX_BYTES=1271 TX_BYTES=3106
+RX_BYTES=1661 TX_BYTES=3712
 OK
 
 STATUS PASS
@@ -431,6 +588,7 @@ ATZ2 =>
 ERROR
 
 SAVE RECALL DISPLAY PASS
+Terminated
 ATS95? =>
 047
 OK
@@ -443,6 +601,10 @@ AT+GMM =>
 Edited KB-56
 OK
 
+AT+GCI? =>
++GCI: AF
+OK
+
 AT$STATUS =>
 STATUS
 Edited KB-56
@@ -451,7 +613,7 @@ PORT=IP232 OWNER=VIRTUAL
 DTE=57600 DCE=57600 IN=NA OUT=NA
 FLOW=&K3 RTSCTS=NA IXON=NA IXOFF=NA
 DCD=0 DTR=1 CTS=NA MODE=COMMAND CONNECTED=0
-RX_BYTES=28 TX_BYTES=51
+RX_BYTES=36 TX_BYTES=67
 OK
 
 ATZ0 =>
@@ -469,7 +631,8 @@ ATS95? =>
 OK
 
 RESTART AND IDENTITY PASS
-2026-12-29 23:45:31:281473816632080:WARN:Invalid modem profiles in /etc/tcpser/profile-0.bin, using factory settings
+Terminated
+2026-12-29 23:59:16:281473269414672:WARN:Invalid modem profiles in /etc/tcpser/profile-0.bin, using factory settings
 ATE0 => ATE0
 OK
 
@@ -479,7 +642,7 @@ OK
 
 DAMAGED PROFILE FALLBACK PASS
 Terminated
-2026/12/29 23:45:33 socat[894] W exiting on signal 15
+2026/12/29 23:59:18 socat[897] W exiting on signal 15
 Using interface ppp710
 Connect: ppp710 <--> /dev/pts/1
 PAP peer authentication succeeded for demo
@@ -529,4 +692,4 @@ Modem hangup
 Connection terminated.
 DIAL PAP IPCP PING CLEANUP PASS
 KILOBAUD VM PASS
-[   45.990883] reboot: Power down
+[   52.207861] reboot: Power down

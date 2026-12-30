@@ -1,9 +1,10 @@
 # KiloBaud-Modem
 
-Local GPL-2.0-or-later fork of [Jim Brain's tcpser](https://github.com/go4retro/tcpser/tree/fe7feff4862406b277e009d14c219f5d16cf1222). The Phase 2.5 r6 candidate emulates a KiloBaud KB-56 on a 57600 bit/s serial link for the KiloBaud Internet MVP. Use 8N1, RTS/CTS and DTR. The physical link carries at most 5,760 bytes/s each way before PPP overhead.
+Local GPL-2.0-or-later fork of [Jim Brain's tcpser](https://github.com/go4retro/tcpser/tree/fe7feff4862406b277e009d14c219f5d16cf1222). The Phase 2.5 r7 candidate emulates a KiloBaud KB-56 on a 57600 bit/s serial link for the KiloBaud Internet MVP. Use 8N1, RTS/CTS and DTR. The physical link carries at most 5,760 bytes/s each way before PPP overhead.
 
-The hardware reference for r5 is the annotated tag `kilobaud-r5-hardware` at fa9db11. The separate ISP repo stores that evidence at kilobaud-r5-evidence. r6 adds [Linux port ownership](docs/ownership.md), [AT$STATUS](docs/status.md) and Windows identity and data-class queries. Read the [r7 transport audit](docs/transport-audit.md) for remaining limitations. Fixed 57600 remains the supported rate.
+The hardware reference for r5 is the annotated tag `kilobaud-r5-hardware` at fa9db11. The separate ISP repo stores that evidence at kilobaud-r5-evidence. r6 adds [Linux port ownership](docs/ownership.md), [AT$STATUS](docs/status.md) and Windows identity and data-class queries. R7 adds country, rate and flow probes and fixes last-number redial. Read the [transport audit](docs/transport-audit.md) for remaining limitations. Fixed 57600 remains the supported rate.
 
+- **[AT command reference for r6 and r7](docs/AT-reference-r7.md)** with [basic commands](docs/AT-basic-r7.md), [registers](docs/AT-registers-r7.md) and [how to save, restore and back up profiles](docs/AT-profiles-r7.md)
 - [Checkpoint and scope](CHECKPOINT.md)
 - [Edit the identity and defaults](config/modem.conf) · [Configuration reference](docs/configuration.md)
 - [AT commands and S95](docs/commands.md) · [Line controls](docs/controls.md) · [Saved profiles](docs/profiles.md)
@@ -15,7 +16,7 @@ The package installs `/usr/bin/tcpser` and `/etc/tcpser/modem.conf`. The simulat
 tcpser -f /etc/tcpser/modem.conf -p 127.0.0.1:6400 -v 127.0.0.1:25232 -s 57600 -Z 7701 -n 08450796699=BUSY
 ```
 
-The VM supplies its own loopback service at port 7701 and the caller speaks IP232 on port 25232. The OpenWrt service normally supplies a physical device via `-d` instead of `-v`. TCP ports stay inside the VM. The PC sees Hayes commands and serial PPP. The r6 APK is a modem development build. Existing KiloBaud Internet installers and recovery kits pin their own versions. Keep them intact. The historical binaries and installation instructions below describe upstream tcpser and do not contain these changes.
+The VM supplies its own loopback service at port 7701 and the caller speaks IP232 on port 25232. The OpenWrt service normally supplies a physical device via `-d` instead of `-v`. TCP ports stay inside the VM. The PC sees Hayes commands and serial PPP. The r7 APK is a modem development build. Existing KiloBaud Internet installers and recovery kits pin their own versions. Keep them intact. The historical binaries and installation instructions below describe upstream tcpser and do not contain these changes.
 
 ---
 

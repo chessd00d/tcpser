@@ -197,7 +197,7 @@ int init(int argc,
         strncpy(cfg[i].direct_conn_num, optarg, sizeof(cfg[i].direct_conn_num));
         break;
       case 'V':
-        printf("%s (KiloBaud-Modem r6, tcpser) %s\n", argv[0], VERSION);
+        printf("%s (KiloBaud-Modem r7, tcpser) %s\n", argv[0], VERSION);
         printf("Copyright (C) 2004-%s Jim Brain (tcpser@jbrain.com)\n", __DATE__ + 7);
         exit(0);
         break;

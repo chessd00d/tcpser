@@ -8,6 +8,7 @@
 /* Load once per line before starting its bridge. The caller owns the final
  * result code for both information and configuration display commands. */
 int kb_load_settings(modem_config *cfg, const char *path, int line);
+const char *kb_country(modem_config *cfg);
 int kb_info(modem_config *cfg, int num);
 void kb_view(modem_config *cfg);
 

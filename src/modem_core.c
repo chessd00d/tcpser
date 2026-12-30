@@ -283,7 +283,7 @@ int mdm_connect(modem_config *cfg) {
       pb_sim_busy(cfg->dialno)) {
     cfg->is_off_hook = FALSE;
     cfg->is_cmd_mode = TRUE;
-    mdm_send_response(MDM_RESP_BUSY, cfg);
+    mdm_send_response(cfg->response_code_level >= 3 ? MDM_RESP_BUSY : MDM_RESP_NO_CARRIER, cfg);
     return 0;
   }
   off_hook(cfg);
@@ -353,7 +353,7 @@ void kb_hangup_silent(modem_config *cfg) {
 
 /* Windows modem diagnostics use standalone identity and data-class probes.
  * Return 0 for unrelated commands so the ordinary dial parser retains '+'. */
-static int diagnostic_query(modem_config *cfg, const char *s, int n) {
+static int diagnostic_query(modem_config *cfg, char *s, int n) {
   static const struct { const char *key; int slot; } ids[] = {
     {"+GMI", 4}, {"+GMM", 0}, {"+GMR", 3}
   };
@@ -362,10 +362,53 @@ static int diagnostic_query(modem_config *cfg, const char *s, int n) {
     if (n != 4 && !(n == 5 && s[4] == '?')) return -1;
     return kb_info(cfg, ids[i].slot) ? -1 : 1;
   }
+  /* Query-only country and DTE rate. IFC is restricted to matched modes.
+   * Consume the complete line before applying any control. */
+  if (n >= 4 && (!strncasecmp(s, "+GCI", 4) || !strncasecmp(s, "+IPR", 4) ||
+                 !strncasecmp(s, "+IFC", 4))) {
+    int test = n == 6 && !memcmp(s+4, "=?", 2);
+    int readback = n == 5 && s[4] == '?';
+    char text[64];
+    if (!strncasecmp(s, "+IFC", 4)) {
+      if (test) {
+        snprintf(text, sizeof(text), "+IFC: (0,1,2),(0,1,2)");
+      } else if (readback) {
+        int m = cfg->flow_mode;
+        if (m == 6) return -1;  // Combined mode has no exact single code.
+        int code = m == 0 ? 0 : m == 3 ? 2 : 1;
+        snprintf(text, sizeof(text), "+IFC: %d,%d", code, code);
+      } else {
+        static const int modes[] = {0, 4, 3};
+        if (n != 8 || s[4] != '=' || s[6] != ',' || s[5] != s[7] ||
+            s[5] < '0' || s[5] > '2') return -1;
+        return kb_set_flow(cfg, modes[s[5]-'0']) ? -1 : 1;
+      }
+    } else if (!test && !readback) return -1;
+    else if (!strncasecmp(s, "+GCI", 4))
+      snprintf(text, sizeof(text), test ? "+GCI: (%s)" : "+GCI: %s", kb_country(cfg));
+    else
+      snprintf(text, sizeof(text), test ? "+IPR: (%d)" : "+IPR: %d", cfg->dce_data.port_speed);
+    mdm_write(cfg, (unsigned char *)cfg->crlf, 2);
+    mdm_write(cfg, (unsigned char *)text, strlen(text));
+    return 1;
+  }
   int prefix;
   if (n >= 7 && !strncasecmp(s, "+FCLASS", 7)) prefix = 7;
   else if (n >= 4 && !strncasecmp(s, "#CLS", 4)) prefix = 4;
-  else return 0;
+  else {
+    /* Protect compound prefixes from unknown extensions. The dial parser
+     * owns the remainder after D, including international + and # digits. */
+    if (!memchr(s, '+', n) && !memchr(s, '#', n)) return 0;
+    int i = 0, num, start, end;
+    while (i < n) {
+      int before = i;
+      int token = getcmd(s, n, &i, &num, &start, &end);
+      if (token == 'D') return 0;
+      if (token < 0 || i <= before || memchr(s+before, '+', i-before) ||
+          memchr(s+before, '#', i-before)) return -1;
+    }
+    return -1;
+  }
   s += prefix;
   n -= prefix;
   if (n == 2 && !memcmp(s, "=0", 2)) return 1;
@@ -470,11 +513,17 @@ int mdm_parse_cmd(modem_config* cfg) {
           cfg->last_dialno[end - start] = '\0';
           cfg->memory_dial = FALSE;
         } else if (num == 'L') {
+          if (!cfg->last_dialno[0]) {
+            cmd = AT_CMD_ERR;
+            break;
+          }
           memcpy(cfg->dialno, cfg->last_dialno, strlen(cfg->last_dialno) + 1);
           cfg->dial_type = cfg->last_dial_type;
           cfg->memory_dial = TRUE;
-          mdm_write(cfg, (unsigned char *)cfg->crlf, 2);
-          mdm_write(cfg, (unsigned char *)cfg->dialno, strlen(cfg->dialno));
+          if (!pb_sim_endpoint[0]) {
+            mdm_write(cfg, (unsigned char *)cfg->crlf, 2);
+            mdm_write(cfg, (unsigned char *)cfg->dialno, strlen(cfg->dialno));
+          }
         } else {
           cfg->dialno[0] = 0;
           cfg->last_dialno[0] = 0;

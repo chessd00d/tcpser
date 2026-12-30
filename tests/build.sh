@@ -21,7 +21,7 @@ mkdir -p payload/usr/bin payload/etc/tcpser
 cp tcpser payload/usr/bin/
 cp config/modem.conf payload/etc/tcpser/
 find payload -exec touch -d @1797811200 '{}' ';'
-apk mkpkg --info name:tcpser --info version:1.1.6_beta1-r6 --info arch:aarch64_cortex-a53 --info "description:KiloBaud-Modem Hayes serial modem" --info license:GPL-2.0-or-later --info origin:tcpser --info url:https://github.com/go4retro/tcpser --info "depends:libc libgcc1" --files payload --output tcpser.apk
+apk mkpkg --info name:tcpser --info version:1.1.6_beta1-r7 --info arch:aarch64_cortex-a53 --info "description:KiloBaud-Modem Hayes serial modem" --info license:GPL-2.0-or-later --info origin:tcpser --info url:https://github.com/go4retro/tcpser --info "depends:libc libgcc1" --files payload --output tcpser.apk
 apk adbdump tcpser.apk
 for f in tcpser.apk probe tcpser ownership ttycheck; do
     sha256sum "$f"

@@ -1,4 +1,17 @@
-# KiloBaud-Modem | 29 December 2026
+# KiloBaud-Modem | 30 December 2026 UTC
+
+## Current checkpoint | r7 Windows compatibility
+
+**[AT command reference for r6 and r7](docs/AT-reference-r7.md)** includes the [basic interpreter](docs/AT-basic-r7.md), [S-registers](docs/AT-registers-r7.md), [profile storage and backup](docs/AT-profiles-r7.md) and [diagnostics](docs/status.md).
+
+Use r7 for the next Windows dial-up test. R6 at b76a642 remains the hardware-tested fallback, with its original ZIP unchanged. R7 uses the next APK release number so the two builds can be distinguished. The proposed transport work is still pending. No production autobaud, additional services, memory dialling, V.42, V.42bis or line shaping. The simulator remains symmetric at 57600, 8N1 RTS/CTS.
+
+New in r7 are the configurable +GCI identity, fixed +IPR reporting, +IFC controls, guarded compound rejection, safe empty ATDL and revised busy progress results. Redial stays within the same simulator endpoint. No number is written to the profile store. Q2 retains the upstream Q0 approximation. See [configuration](docs/configuration.md). Do not pass the r7 country key to the r6 parser.
+
+Two guest builds and 17 runtime markers per run passed with identical inputs and outputs listed in [repeat.txt](results/repeat.txt). The same executable ad76ffebf88c91ef1baadd06ec19349ae7ae11fe4cc2c2072bb12d88d8932d5f passed the dual-Keyspan trial on the One in temporary namespaces. Four calls authenticated with PAP and negotiated IPv4, 16 of 16 echoes returned, both profile restart checks passed and DTR disconnected each call. The sibling ISP evidence is in hardware/2026-12-29-r7-dual. Only private 10.66.7.1 and 10.66.7.10 participated. Windows and Internet access remain separate acceptance tests.
+
+The check at 00:01 UTC found r3 inactive and boot-enabled, both ttys released, hashes and routes unchanged. All test directories on the One were gone. The next session needs a single direct adapter and Windows motherboard COM1. Review recovery before deciding on persistence. No installer changes or live installation in this checkpoint.
+
 
 ## Phase 2.5 | r6
 

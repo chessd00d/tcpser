@@ -15,7 +15,7 @@ procd -S >/tmp/procd.log 2>&1 &
 sleep 2
 apk --no-network --no-progress add --allow-untrusted --force-non-repository /test/socat*.apk /tcpser.apk
 sha256sum /usr/bin/tcpser
-tcpser -V | grep -F 'KiloBaud-Modem r6'
+tcpser -V | grep -F 'KiloBaud-Modem r7'
 /ownership >/tmp/owner.log 2>&1 || { cat /tmp/owner.log; exit 20; }
 cat /tmp/owner.log
 grep -iq "could not be opened (.*busy" /tmp/owner.log
@@ -32,7 +32,7 @@ stop() {
     kill "$modem"
     wait "$modem" || :
 }
-for bad in 's95=256' 's32=0' 'startup=2' 'unknown=0' 'flow=1' 'diagnostics=2' 'exclusive=-1' 'exclusive=2'; do
+for bad in 'country=GG' 'country=1' 'country=AAA' 's95=256' 's32=0' 'startup=2' 'unknown=0' 'flow=1' 'diagnostics=2' 'exclusive=-1' 'exclusive=2'; do
     echo "$bad" >/tmp/bad
     if tcpser -f /tmp/bad -v 127.0.0.1:25232 -Z 7701; then exit 11; fi
 done
@@ -52,7 +52,7 @@ start default
 /probe main
 stop
 cmp /tmp/factory "$config"
-sed 's/^ati0=.*/ati0=Edited KB-56/' "$config" >/tmp/edited
+sed 's/^ati0=.*/ati0=Edited KB-56/;s/^country=.*/country=af/' "$config" >/tmp/edited
 start /tmp/edited
 /probe restore
 stop
