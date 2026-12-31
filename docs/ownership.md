@@ -3,7 +3,7 @@
 KiloBaud-Modem, 29 December 2026. GPL-2.0-or-later.
 
 Keep `exclusive=1` in [modem.conf](../config/modem.conf) at
-`/etc/tcpser/modem.conf`. It defaults to 1 even if omitted. Restart the
+`/etc/kilobaud-modem/modem.conf`. It defaults to 1 even if omitted. Restart the
 modem between calls to apply changes. This switch applies to local serial
 devices. IP232 uses its own connection handling. Other operating systems
 retain their original serial open and close behaviour.
@@ -54,37 +54,3 @@ If a tty survives an abrupt exit, for example a PTY with a live master,
 its exclusive state can persist until the tty is torn down. Check the
 remaining users before restarting. This feature does not implement
 device discovery, reconnect or hotplug.
-
-## Reproduce in the disconnected Linux guest
-
-See [offline replay](reproduce.md) for the full build and test procedure.
-The focused [test](../tests/ownership.c) links the actual serial and
-ownership code. Its linker wrapper injects a single failure in
-`tcsetattr` after acquiring the tty. The production binary has no wrapper.
-The equivalent test build from the project root in the build guest uses
-the compiler and flags from [build.sh](../tests/build.sh).
-
-```sh
-"$cc" $flags -Isrc -pie -Wl,--wrap=tcsetattr -o ownership \
-  tests/ownership.c src/ownership.c src/serial.c src/debug.c -lpthread
-```
-
-Run the resulting test in the ARM guest with procfs and devpts mounted
-and writable `/tmp` and `/var/lock`. It creates its own PTY master, slave
-and temporary alias. It requires no USB devices or network. Check each
-of the following before accepting the final `OWNERSHIP PASS` marker.
-
-- A held lock alone blocks a contender. A second open by alias fails
-  with EBUSY and leaves the original port at 57600. Explicit close allows
-  reuse.
-- A raw slave descriptor blocks normal setup through the process scan.
-  With the compatibility option, the test opens the same slave and
-  verifies that kernel exclusivity remains off.
-- A forced setup error returns EIO and releases the lock and exclusive
-  state so another open succeeds.
-- A separate owner process wins the claim. A competing process receives
-  EBUSY. After normal exit, SIGTERM and SIGINT the test reclaims the
-  same slave with its master still open.
-
-The PTY verifies ownership and error handling. Physical DTR behaviour
-and USB adapter timing require separate hardware tests.

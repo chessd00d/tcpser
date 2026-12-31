@@ -19,25 +19,10 @@ Slots hold echo, response enable, text or numeric results, W and X reporting, ca
 
 ## Storage and recovery
 
-Give each line its own profile path in the external configuration. Its parent directory must exist and be writable by the modem service. An empty path keeps saves in RAM until exit. Back up each persistent file alongside the external configuration. A path under `/etc/tcpser/` fits the existing KiloBaud backup layout. Verify the actual list with `sysupgrade -l`.
+Give each line its own profile path in the external configuration. Its parent directory must exist and be writable by the modem service. An empty path keeps saves in RAM until exit. Back up each persistent file alongside the external configuration. The v0.2.0 template uses `/etc/kilobaud-modem/profile-{line}.bin`. An older file can still point to `/etc/tcpser/`. Check the [active configuration](configuration.md) and use `sysupgrade -l` to verify that the actual files are covered.
 
 Only a changed `&W` or `&Y` writes the generated file. A write uses a private temporary file in the same directory, flushes its contents and atomically replaces the old file. A failed write returns an error and leaves the previous selection and saved settings in memory. An absent file starts with empty slots. Malformed or truncated data triggers a warning at warning log level and falls back to factory defaults in RAM. A later changed save replaces the invalid file. A read error other than a missing file fails line startup. To clear saved profiles, stop the service, move that line's generated file to a backup location and restart.
 
 The 91-byte KBP1 format contains a four-byte signature, one startup selector, a two-bit presence mask in one byte, two 42-byte slots and an accidental-damage check byte. Keep the generated data separate from the editable configuration. Use the AT commands to edit these slots. The check byte does not authenticate the file.
 
-## Offline VM check
-
-Use a disposable profile path and an idle virtual line. With S95 configured to zero at startup, send one command per line.
-
-```text
-AT&F
-ATS95=47
-AT&W1
-AT&Y1
-AT&F
-ATS95?
-ATZ1
-ATS95?
-```
-
-Expect `000` followed by `047`. Restart the modem process using the same path without a command-line override. Expect `ATS95?` to return `047`. With the line idle, `ATZ0` should recover the factory value when slot 0 is unsaved. `AT&W2` should return `ERROR`. Repeat with RAM-only storage and check that restarting clears the saved settings. These are verification instructions. Consult the VM test record for the cases actually exercised.
+See [profile storage and recovery](AT-profiles-r7.md) for a walkthrough and backup instructions.

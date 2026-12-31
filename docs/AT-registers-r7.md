@@ -1,6 +1,6 @@
 # S-register reference for KiloBaud KB-56
 
-KiloBaud-Modem r6 and r7 · KiloBaud Internet Systems
+KiloBaud-Modem v0.2.0 · KiloBaud Internet Systems
 
 For the standard **57600 bit/s, 8N1, RTS/CTS** connection, leave the register defaults in place. Windows can set `S7=60` and `S95=47` during dialling. The first value is stored for compatibility. The second adds connection details. Neither setting changes the serial speed, the service speed or PPP throughput.
 
@@ -120,8 +120,6 @@ CONNECT 57600
 - **Q1** suppresses connection results. **V0** suppresses the extended text and uses a numeric result, normally `18` at 57600 with X1 through X4 or `1` with X0. Use **Q0V1** for normal text output.
 - For a dialler that expects a single `CONNECT 57600` line, use `ATQ0V1W0X4S95=0` in command mode. A later dialler initialisation string may change these settings. `ATO` can also produce connection information when resuming an active call.
 
-## Factory settings, profiles and verification
+## Factory settings and profiles
 
-Edit [the template](../config/modem.conf) or the installed `/etc/tcpser/modem.conf` using lowercase keys such as `s95=0`. Use each key once. Invalid numbers, values or duplicate keys stop configuration loading. Omitted S13 through S29 start at zero. Restart between calls after changing the file. `AT&F` recalls the factory settings loaded at startup. `AT&W0` and `AT&W1` save the active settings except S1. A saved startup profile and the caller's initialisation string can override factory values. Read [configuration](configuration.md) and [profiles](profiles.md) before overwriting a slot.
-
-The [VM probe](../tests/probe.c) and [recorded run](../results/vm.log) cover Windows startup and the S95 result order, S0 and S7 readback, invalid register numbers, missing and excessive values, S95 at 255, profile recall, guarded escape at S12 equal to 10 and disabled escape at S2 equal to 255. The register tables also draw on the [parser](../src/getcmd.c), [modem handlers](../src/modem_core.c), [bridge timers](../src/bridge.c) and [profile code](../src/profiles.c). Incoming ring timing, every compatibility slot, unusual command delimiters, all S95 combinations and exact S30 timing have no exhaustive coverage in that probe. The VM exercises a simulated serial link. It cannot establish how a physical dialler handles every reply.
+Edit [the template](../config/modem.conf) or the installed `/etc/kilobaud-modem/modem.conf` using lowercase keys such as `s95=0`. Use each key once. Invalid numbers, values or duplicate keys stop configuration loading. Omitted S13 through S29 start at zero. Restart between calls after changing the file. `AT&F` recalls the factory settings loaded at startup. `AT&W0` and `AT&W1` save the active settings except S1. A saved startup profile and the caller's initialisation string can override factory values. Read [configuration](configuration.md) and [profiles](profiles.md) before overwriting a slot.

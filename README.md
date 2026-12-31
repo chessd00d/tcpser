@@ -1,95 +1,87 @@
 # KiloBaud-Modem
 
-> **AI disclosure** — We used OpenAI Codex to help engineer, test and document the KiloBaud changes to tcpser. The [original project and its contributors](#licence-authors-and-history) are credited below.
+> **AI disclosure** — We used OpenAI Codex to help engineer, test and document the KiloBaud changes to tcpser. [Original authors and licence](#licence-authors-and-history)
 
-**[AT command chart for r7](docs/AT-chart-r7.md)** · [Full command reference](docs/AT-reference-r7.md) · [Factory settings](config/modem.conf) · [Licence](COPYING)
+KiloBaud-Modem lets a retro computer dial a TCP service through a Hayes-style modem on Linux or OpenWrt. Use an RS-232 null-modem cable with a supported serial adapter, or an IP232 client for a virtual connection. No telephone line is required.
 
-A Hayes-style serial modem emulator derived from [Jim Brain's tcpser](https://github.com/go4retro/tcpser). Connect a vintage computer or a Windows dialler to a local TCP service, including a PPP server, using AT commands over RS-232. An IP232 client can take the place of the serial cable.
+Jim Brain's [tcpser](https://github.com/go4retro/tcpser) provided the original serial-to-TCP emulator. This fork adds Windows dialler compatibility, fixes serial flow control, and supports a local simulated ISP, editable modem identity and two saved profiles per line. The executable is `kilobaud-modem`. Existing commands can use the `tcpser` symlink.
 
-## Why we forked tcpser
+[AT command chart](docs/AT-chart-r7.md) · [Full command reference](docs/AT-reference-r7.md) · [Settings](docs/configuration.md) · [Build options](BUILDING.md) · [OpenWrt installation](packaging/openwrt/README.md)
 
-We wanted an old computer to be able to dial an ISP again using its own modem driver, phone number and PPP software. Jim Brain's tcpser already gave us a way to connect serial programs to TCP services such as a BBS. Our work focuses on the parts a dialler depends on, from the first `AT` to a clean hangup and a second call.
+## Build on Ubuntu
 
-For example, the Windows Standard 56000 bps Modem used to stop before dialling because its quietest speaker setting, `L0`, returned `ERROR`. KiloBaud accepts the setting and remembers it. The speaker stays silent. By contrast, `&K3` really enables hardware flow control on a supported serial device. The [command chart](docs/AT-chart-r7.md) explains what each reply means.
-
-Our first public release is **[KiloBaud-Modem v0.1.0 (r7)](https://github.com/chessd00d/tcpser/releases/tag/v0.1.0)**. The executable remains `tcpser` and reports engineering revision r7. The reference serial connection is **57,600 bit/s in both directions, 8N1, RTS/CTS and DTR**. Set the same serial speed at both ends. The name KB-56 is configurable. No telephone line, modem tones, V.42 error correction or V.42bis compression are emulated.
-
-## How a call works
-
-```text
-Computer and dialler  <-- RS-232 null modem -->  KiloBaud-Modem
-                                                     |
-                                              loopback TCP (-Z)
-                                                     |
-                                    local service, e.g. a BBS or
-                                    socat -> pseudo-terminal -> pppd
-```
-
-In our OpenWrt One setup the modem owns the USB serial port. With `-Z`, a simulated number selects the same local service on every call unless it matches a busy entry. No telephone number is called. When the backend accepts the connection, the modem reports `CONNECT` and passes bytes between the two ends. The PPP server handles authentication and IP addresses. A BBS can instead present a text login directly to a terminal program.
-
-The goal is reliable operation with ordinary serial hardware and existing diallers. The Linux serial path uses the operating system's tty driver. There is no Keyspan-specific protocol in the emulator. For physical PPP, check that the adapter, driver and cable carry the control signals as well as data. We tested an OpenWrt One with a Keyspan USA-19HS and a Windows 11 caller on motherboard COM1 at 57,600 bit/s. Other adapters and vintage PCs need their own checks.
-
-## Build and check on Linux
-
-From the checked-out source directory, use a regular account with a C compiler supporting GNU C17, GNU Make, POSIX threads and a POSIX shell.
+For a native build on Ubuntu 24.04 LTS, open a terminal and run the following as an ordinary user with sudo access.
 
 ```sh
-make
-./tcpser -V
-make check
+sudo apt update
+sudo apt install --no-install-recommends build-essential git ca-certificates
+git clone --branch kilobaud https://github.com/chessd00d/tcpser.git
+cd tcpser
+make help
+make -j"$(nproc)"
+./kilobaud-modem -V
 ```
 
-The check starts one temporary modem with a RAM-only profile and loopback listeners on 6400 and 25232. Keep both ports free. The client sends Windows modem initialisation strings and checks S95, country, rate and flow-control reports, an invalid command and recovery. Look for `LOCAL SMOKE PASS`. The test does not open a real serial port, dial a destination, install anything or need root. Run `make clean` to remove the executable, probe and object files.
+If you already have the source, skip the clone and change to the folder containing `Makefile`. Plain `make` also works. Both `./kilobaud-modem -V` and `./tcpser -V` should begin with
 
-**Do not run `tests/build.sh` or `tests/run.sh` on your computer.** They are init programs for disposable VM images and include a guest power-off command. Read the [optional OpenWrt integration guide](docs/reproduce.md) before using the VM harness. The full integration lab requires separate assets. The local smoke test is independent of those assets.
+```text
+KiloBaud-Modem v0.2.0
+Based on tcpser 1.1.6_beta by Jim Brain and contributors
+```
+
+Run directly from that folder or use `sudo make install` to install under `/usr/local/bin`. The [build guide](BUILDING.md) covers Clang, optimisation, debugging, cross-compiling, staged installation and uninstalling.
+
+## Build for an OpenWrt One
+
+Use an **x86-64 Ubuntu PC** to build the APK. The router only needs the finished package, its runtime dependencies and the driver for your serial adapter. If you already have a matching APK, [skip to installation](packaging/openwrt/README.md#installation).
+
+Start in the cloned source directory above. Install the two extra utilities, then download and verify the OpenWrt 25.12.7 mediatek/filogic SDK. Run the build as your regular user.
+
+```sh
+sudo apt install --no-install-recommends curl zstd
+(
+  set -eu
+  sdkdir=$(mktemp -d "$HOME/openwrt-sdk.XXXXXX")
+  archive=openwrt-sdk-25.12.7-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst
+  curl -fL --retry 3 -o "$sdkdir/$archive" \
+    "https://downloads.openwrt.org/releases/25.12.7/targets/mediatek/filogic/$archive"
+  (cd "$sdkdir" && printf '%s  %s\n' de190954b4beff475f1b1a4dcd076ad55612a66ab3db4e01abada876ef8348bb "$archive" | sha256sum -c -)
+  tar --zstd -xf "$sdkdir/$archive" -C "$sdkdir"
+  printf 'SDK directory is %s\n' "$sdkdir/${archive%.tar.zst}"
+  make openwrt SDK="$sdkdir/${archive%.tar.zst}"
+  (cd dist && sha256sum -c kilobaud-modem-0.2.0-r2-aarch64_cortex-a53.apk.sha256)
+)
+```
+
+The result is `dist/kilobaud-modem-0.2.0-r2-aarch64_cortex-a53.apk`. Keep the SDK directory for future builds. [Other architectures and package requirements](packaging/openwrt/README.md)
+
+**Existing KiloBaud Internet users should keep r7.** The ISP package currently requires `tcpser=1.1.6_beta1-r7`. This standalone APK conflicts with it. The compatibility symlink preserves the command name only.
 
 ## Try a local modem
 
-For a virtual IP232 caller, leave a TCP service listening on 127.0.0.1 port 7701 and run the following from the source directory.
+Start a local TCP service, such as a BBS, on port 7701. Run this command from the source directory with a virtual IP232 caller.
 
 ```sh
-./tcpser -f config/modem.conf -p 127.0.0.1:6400 -v 127.0.0.1:25232 -s 57600 -Z 7701 -n 5550100=BUSY
+./kilobaud-modem -f config/modem.conf -p 127.0.0.1:6400 -v 127.0.0.1:25232 -s 57600 -Z 7701 -n 5550100=BUSY
 ```
 
-Connect the IP232 client to 127.0.0.1 port 25232. For a physical line replace `-v 127.0.0.1:25232` with `-d /dev/ttyUSB0`, using your actual RS-232 adapter. Close other programs that use the port. A computer-to-computer cable should cross transmit and receive and carry the modem control signals. Check [port ownership](docs/ownership.md) and [line controls](docs/controls.md).
+Connect the IP232 client to `127.0.0.1:25232`. For a physical line replace `-v 127.0.0.1:25232` with `-d /dev/ttyUSB0`, using the correct port. Set both ends to **57,600 bit/s, 8N1, RTS/CTS**. Use a full-handshake cable for carrier detection and DTR hangup. The emulator has no automatic baud detection.
 
-| Caller input | Expected behaviour with the example above |
+| Input | Expected response |
 | --- | --- |
 | `AT` | `OK` |
-| `ATI0` | KiloBaud KB-56 followed by `OK` |
-| `AT+IPR?` | Reports the configured rate of 57600 |
+| `ATI` | `KiloBaud KB-56` with factory settings |
 | `ATDT5550100` | `BUSY` |
-| `ATDT5550101` | Connects to the local backend if it answers |
-| `+++` | With the required silence on each side, returns to command mode during a call |
-| `ATO` or `ATH` | Resumes the data stream or hangs up from command mode |
+| `ATDT5550101` | `CONNECT 57600` if the local service accepts |
+| `+++` | Command mode after the required silence on each side |
+| `ATO` or `ATH` | Resume or hang up from command mode |
 
-The `-Z` simulator option sends outgoing calls to the chosen loopback port. It does not set the listening addresses. Keep the explicit loopback bindings for local use. Ordinary tcpser operation without `-Z` can reach network destinations. Use only trusted clients.
+`-Z` routes outgoing calls to the local backend. Keep the explicit loopback bindings. Without `-Z`, ordinary tcpser dial strings can select network destinations. Use trusted clients.
 
-## What changed from upstream
-
-- Fixed serial flow-control changes that could disturb the selected baud rate. Added Windows-compatible `L0`, S95 result formatting, identification and diagnostic probes.
-- Added an isolated simulator destination, busy-number mapping and last-number redial. Improved escape handling and DTR behaviour for binary calls.
-- Added an editable identity, two per-line saved profiles, Linux port ownership and `AT$STATUS` diagnostics. See the [r6 and r7 AT reference](docs/AT-reference-r7.md) for exact behaviour, limitations and accepted commands that have no operational effect.
-- Added repeatable checks for Windows command sequences, serial ownership, IP232, modem settings and a dial-to-PPP exchange. See the [integration results](results/vm.log) and [repeat-build hashes](results/repeat.txt).
-
-## Configuration and scope
-
-Use [config/modem.conf](config/modem.conf) as the starting point. The development OpenWrt package installs it at `/etc/tcpser/modem.conf`. Use `-f` to select another file. For local testing set `profile_path=` to keep profiles in memory. The example default writes line zero to `/etc/tcpser/profile-0.bin` when settings are saved. Select a writable private location if you want persistent profiles. See [factory settings](docs/configuration.md) and [save, restore and backup](docs/AT-profiles-r7.md).
-
-KiloBaud Internet is a separate ISP project. This repository supplies the emulator. A dial-up Internet service also needs a backend such as a TCP-to-PTY relay and pppd, plus suitable addressing and routing. The emulator retains ownership of the serial device throughout a call.
-
-The tested deployment is OpenWrt on Linux. Higher baud rates are experimental. Automatic baud detection is absent. The [transport review](docs/transport-audit.md) records open work on stalls and short writes. The legacy Solaris and IP232 utility makefiles have not been validated on their original platforms. The Windows 11 tests used Windows as the caller.
+For local use set `profile_path=` in a private copy of [modem.conf](config/modem.conf) for RAM-only settings, or choose a writable private profile path. See [saving and restoring profiles](docs/AT-profiles-r7.md). For dial-up Internet, a separate PPP backend handles authentication, IP addressing and routing. This modem alone provides no Internet service.
 
 ## Licence, authors and history
 
-KiloBaud-Modem continues tcpser under the **GNU General Public License, version 2 or later** (`GPL-2.0-or-later`). See the [full GPL version 2 text](COPYING) and [upstream licence statement](docs/upstream-README.md#license). The original notices and commit history are retained.
+KiloBaud-Modem continues tcpser under the **GNU General Public License version 2 or later** (`GPL-2.0-or-later`). See [COPYING](COPYING) and the [upstream licence statement](https://github.com/go4retro/tcpser/blob/fe7feff4862406b277e009d14c219f5d16cf1222/README.md#license).
 
-| Contributor | Work credited by upstream |
-| --- | --- |
-| Jim Brain | Original tcpser author |
-| Anthony Tolle | IP232 support |
-| [Gene Buckle (geneb)](https://github.com/geneb/tcpser) | Telnet fixes |
-| [Chris Osborn (fozztexx)](https://github.com/FozzTexx/tcpser) | Automatic parity detection and numerous fixes |
-| Peter Collingbourne | Original [manual page](man/tcpser.1) for Debian |
-
-Thanks also to everyone in the upstream Git history. The fork starts at [go4retro/tcpser commit fe7feff](https://github.com/go4retro/tcpser/tree/fe7feff4862406b277e009d14c219f5d16cf1222). The [original README](docs/upstream-README.md) and [change history](CHANGES) describe that project. The [development checkpoint](CHECKPOINT.md) records the KiloBaud changes and tests through 30 December 2026. Legacy Windows executables remain in Git history and are excluded from the current source tree.
+Jim Brain wrote tcpser. Anthony Tolle added IP232 support. Gene Buckle contributed Telnet fixes and Chris Osborn contributed automatic parity detection and other fixes. Peter Collingbourne wrote the original Debian [manual page](man/kilobaud-modem.1). Thanks to all contributors in the [upstream history](https://github.com/go4retro/tcpser/tree/fe7feff4862406b277e009d14c219f5d16cf1222).

@@ -1,4 +1,4 @@
-# Basic AT commands in KiloBaud-Modem r6 and r7
+# Basic AT commands in KiloBaud-Modem v0.2.0
 
 For KiloBaud Internet, set your terminal to **57,600 bit/s, 8N1, hardware RTS/CTS**. Open the serial port at the computer end, type `AT` and press Enter. Expect `OK`. The following example assumes the supplied factory settings, an idle modem and a working local simulator endpoint. Command echo and blank lines are omitted.
 
@@ -51,7 +51,7 @@ Each fragment in the first column follows `AT`. A successful setting normally re
 | `U` | Vendor dependent | Ignored. |
 | `V0`, `V1` | Result format | Numeric or text. Default `V1`. The new format applies immediately to the command's own result. |
 | `W0`–`W2` | Connection detail and rate selection | Default `W0`. See [connection reports](#connection-reports). |
-| `X0`–`X4` | Call progress and connection detail | Default `X4`. The busy response varies by release. `X5` gives `ERROR`. |
+| `X0`–`X4` | Call progress and connection detail | Default `X4`. See [busy responses](#dialling-and-redial). `X5` gives `ERROR`. |
 | `Y0`, `Y1` | Long-space disconnect | Accepted and ignored. Higher values give `ERROR`. |
 | `Z` | Reset and recall | See [profiles](AT-profiles-r7.md). |
 
@@ -67,14 +67,14 @@ The dial parser skips leading spaces in the destination and takes the rest of th
 
 A busy entry such as `-n 08450796699=BUSY` uses digits on the left. Matching drops spaces, parentheses, hyphens and dots from the dialled number. Leading zeroes matter. Other characters prevent a numeric busy match. A remembered number can be busy or unsuccessful because the modem remembers the attempt before connecting.
 
-| Operation | r6 | r7 |
-| --- | --- | --- |
-| `ATDL` with empty history | Writes the line separator and takes the empty-dial path without an immediate final result. | Returns `ERROR` and stays in command mode. |
-| `ATDL` with history under `-Z` | Prints the remembered destination before the call result, even with echo off. | Redials without printing the destination. |
-| Configured busy number at `X0`, `X1` or `X2` | `BUSY` | `NO CARRIER` |
-| Configured busy number at `X3` or `X4` | `BUSY` | `BUSY` |
+| Operation | Result |
+| --- | --- |
+| `ATDL` with empty history | Returns `ERROR` and stays in command mode. |
+| `ATDL` with history under `-Z` | Redials without printing the destination. |
+| Configured busy number at `X0`, `X1` or `X2` | `NO CARRIER` |
+| Configured busy number at `X3` or `X4` | `BUSY` |
 
-**Legacy network mode** is active without `-Z`. A nonempty dial string can open a real TCP connection. Exact, case-sensitive phonebook matches supply the target. Unmatched strings become host names or IPv4 addresses with an optional port, default 23. Keep legacy names and targets within 127 characters. Both versions print the recalled target string on legacy redial. Keep `-Z` in the isolated ISP deployment.
+**Legacy network mode** is active without `-Z`. A nonempty dial string can open a real TCP connection. Exact, case-sensitive phonebook matches supply the target. Unmatched strings become host names or IPv4 addresses with an optional port, default 23. Keep legacy names and targets within 127 characters. The modem prints the recalled target string on legacy redial. Keep `-Z` in the isolated ISP deployment.
 
 ## Answering, escaping and hanging up
 
@@ -88,7 +88,7 @@ To reach command mode from an active terminal session, pause transmission for at
 
 `W0` normally reports the terminal rate. `W1` adds modulation, line rate, error correction and compression lines in that order. The simulated line reports `NONE` for modulation, error correction and compression. `W2` selects the simulated line rate for the final connection result. Extended register settings can independently select that rate or request the extra lines. The MVP sets both rates to 57,600 bit/s. None of these controls changes the physical speed.
 
-`X0` requests a plain `CONNECT`. `X1` through `X4` include a recognised speed. On a conventional modem `X2` typically adds dial-tone detection, `X3` busy detection and `X4` both. KiloBaud generates no dial tone and performs no tone detection. The r7 distinction for configured busy numbers is shown above. `Q1`, `V0` and `X0` each suppress the extra verbose connection lines. Requested information such as `ATI` remains visible with `Q1`. Echo control is independent.
+`X0` requests a plain `CONNECT`. `X1` through `X4` include a recognised speed. On a conventional modem `X2` typically adds dial-tone detection, `X3` busy detection and `X4` both. KiloBaud generates no dial tone and performs no tone detection. See [busy numbers](#dialling-and-redial) for the effect of `X`. `Q1`, `V0` and `X0` each suppress the extra verbose connection lines. Requested information such as `ATI` remains visible with `Q1`. Echo control is independent.
 
 ### Numeric results
 
@@ -99,7 +99,7 @@ With `ATV0`, the modem sends decimal codes using the configured line separators.
 | 0 | `OK` | Successful command |
 | 1 | `CONNECT` | `X0` or a rate without a selected result code |
 | 2 | `RING` | Incoming call |
-| 3 | `NO CARRIER` | Call loss, failed connection, answer or resume without a call, or r7 busy fallback |
+| 3 | `NO CARRIER` | Call loss, failed connection, answer or resume without a call, or a busy number with `X0`–`X2` |
 | 4 | `ERROR` | Rejected command or parameter |
 | 6 | `NO DIALTONE` | Defined only. No dial-tone detector. |
 | 7 | `BUSY` | Configured simulator busy response |
@@ -137,7 +137,7 @@ The serial driver must accept a flow change before the modem records it. Softwar
 
 ## Remaining legacy extensions and unknown commands
 
-The following groups lack operating handlers in both releases. Their conventional meanings vary by vendor. An isolated, syntactically complete token generally gets `OK`. These options have no active defaults.
+The following groups lack operating handlers. Their conventional meanings vary by vendor. An isolated, syntactically complete token generally gets `OK`. These options have no active defaults.
 
 | Forms | Typical use on other modems |
 | --- | --- |
@@ -152,8 +152,4 @@ The following groups lack operating handlers in both releases. Their conventiona
 | `&Z` | Stored dial number syntax only. `AT&Z0=123` normally gives `OK` without saving a number. `AT&Z0?` produces no number. Missing slot or missing assignment/query syntax gives `ERROR`. |
 | `%`, `\`, `:`, `-` followed by a letter and optional digits | Vendor extensions such as `%C` compression, `%E` retraining or `\N` error correction. No corresponding negotiation occurs. |
 
-The legacy parser usually skips an unhandled token, then continues with the next one. A longer unknown word can contain real commands. Avoid using it as a capability test. The standalone diagnostic extensions have separate rules. In particular, r7 rejects unknown plus and hash extensions before they can change preceding options, while preserving those characters inside a dial destination.
-
-## Scope of the reference
-
-These behaviours come from the [token parser](../src/getcmd.c), [command handlers](../src/modem_core.c), [controls](../src/controls.c), [bridge timers](../src/bridge.c), [phonebook](../src/phone_book.c) and [line connection code](../src/line.c). The r6 comparison uses commit `b76a642`. The [ARM guest probe](../tests/probe.c) covers selected paths, including the Windows startup sequence, escape and resume, DTR, carrier, r7 redial and busy reporting. Descriptions of lesser-used incoming and legacy commands follow the source and carry no claim of hardware validation.
+The legacy parser usually skips an unhandled token, then continues with the next one. A longer unknown word can contain real commands. Avoid using it as a capability test. The standalone diagnostic extensions have separate rules. In particular, the modem rejects unknown plus and hash extensions before they can change preceding options, while preserving those characters inside a dial destination.

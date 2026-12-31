@@ -1,11 +1,1 @@
-# Keep source inputs identical on Windows workstations and Linux guests.
-*.c text eol=lf
-*.h text eol=lf
-*.sh text eol=lf
-*.py text eol=lf
-*.conf text eol=lf
-*.md text eol=lf
-*.1 text eol=lf
-Makefile* text eol=lf
-COPYING text eol=lf
-results/* text eol=lf
+* text=auto eol=lf

@@ -1,4 +1,4 @@
-# Phase 2 modem controls
+# Carrier, hangup, flow control and speaker settings
 
 KiloBaud-Modem, 29 December 2026. GPL-2.0-or-later.
 
@@ -26,29 +26,3 @@ Omitted numeric arguments default to zero. An invalid setting returns
 same line may have taken effect. The modem only updates its recorded flow
 mode after the driver accepts the change. Software flow control can
 consume bytes in binary transfers. Keep the PPP reference line on `&K3`.
-
-## VM verification procedure
-
-Use an isolated IP232 client and a loopback echo endpoint in the VM.
-Raise DTR with the two bytes `FF 01`, lower it with `FF 00`, and hold each
-level for at least one second to allow the control watcher to sample it.
-Use `ATE0Q0V1&C1` before a trial for readable results. Begin each DTR
-trial with a fresh call, DTR raised and the desired mode selected.
-
-1. With `&D0`, lower DTR. Check that data still echoes.
-2. With `&D1`, lower DTR. Expect one `OK` and carrier still present. Raise
-   DTR, issue `ATO` and check data still echoes on the same connection.
-3. With `&D2`, change the active volume without saving it. Lower DTR,
-   check for one `NO CARRIER`, then verify that `AT&V` retains the volume.
-4. With `&D3`, repeat with a volume different from the startup profile.
-   Verify that the profile volume returns. The restored quiet and numeric
-   settings govern the disconnect result. Idle DTR drops produce no reply.
-5. While idle, compare `AT&C0` and `AT&C1` using IP232 carrier indication.
-   Replay `ATS7=60L0M1&K3N1X3` and check for one `OK`. Inspect `AT&V`,
-   then try `ATL4`, `ATM4`, `AT&D4`, `AT&C2` and `AT&K2` individually.
-   Each should return one `ERROR`.
-
-These are expected outcomes. IP232 can exercise modem state and virtual
-carrier changes. Its flow-control backend is a stub. Physical RTS/CTS,
-null-modem wiring, UART buffering and the Windows driver remain outside
-the VM test scope.

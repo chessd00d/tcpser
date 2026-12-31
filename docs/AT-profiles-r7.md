@@ -1,8 +1,6 @@
-# Saving and restoring modem profiles in r6 and r7
+# Saving and restoring modem profiles in KiloBaud-Modem v0.2.0
 
 **Use `AT&V` to inspect the line. Use `AT&W1` to save the current settings in slot 1. Use `AT&Y1` if you also want the modem to start with that slot.** A dialler that sends `ATZ` will still load slot 0. A dialler that sends `AT&F` will load the factory settings.
-
-This chapter covers the r6 implementation and the same profile commands in r7. The r6 hardware observations were repeated on r7 with the same results. The original OpenWrt r3 service has a separate configuration.
 
 ## Before typing anything
 
@@ -45,7 +43,7 @@ Profiles exclude identification strings, country code, diagnostics and exclusive
 
 ### Reading the active profile
 
-This excerpt comes from the r6 restart log after `ATZ1`. The intermediate register rows are omitted here.
+Example after `ATZ1` with the intermediate register rows omitted.
 
 ```text
 ACTIVE PROFILE
@@ -61,14 +59,14 @@ The line is using the settings just recalled from slot 1, with S95 set to 47. **
 
 ## Where the settings live
 
-The supplied [factory file](../config/modem.conf) is plain ASCII. The intended installed path is `/etc/tcpser/modem.conf`. An explicit `-f` selects a file. In simulator mode with `-Z` and no `-f`, the modem looks for the installed file. Without a selected file it uses built-in defaults and keeps profiles in memory.
+The supplied [factory file](../config/modem.conf) is plain ASCII. The v0.2.0 package installs it at `/etc/kilobaud-modem/modem.conf`. An explicit `-f` selects a file. With `-Z` and no `-f`, the modem checks that path first. Only if it is absent does the modem look for the previous `/etc/tcpser/modem.conf`. The selected file determines where profiles live. The modem never moves them automatically. Without a selected file it uses built-in defaults and keeps profiles in memory.
 
 ```ini
-profile_path=/etc/tcpser/profile-{line}.bin
+profile_path=/etc/kilobaud-modem/profile-{line}.bin
 startup=0
 ```
 
-The program numbers lines from zero in process configuration order. The first line gets `/etc/tcpser/profile-0.bin`, the second gets `/etc/tcpser/profile-1.bin`. Each file holds **both** slots for that line. A single process serving one adapter on `/dev/ttyUSB1` still starts at line zero. Separate single-line processes need distinct paths.
+The program numbers lines from zero in process configuration order. The first line gets `/etc/kilobaud-modem/profile-0.bin`, the second gets `/etc/kilobaud-modem/profile-1.bin`. Each file holds **both** slots for that line. A single process serving one adapter on `/dev/ttyUSB1` still starts at line zero. Separate single-line processes need distinct paths.
 
 Use an absolute path, with at most one `{line}` placeholder. Without a placeholder, line zero uses the exact path and later lines append `.1`, `.2` and so on. The expanded name must fit in 255 bytes. Choose a dedicated file, separate from the factory configuration, with an existing writable parent directory.
 
@@ -77,10 +75,8 @@ At startup the modem reads the factory settings, loads the line's profile file i
 | Storage choice | Restart of the modem process | Reboot or power cycle |
 | --- | --- | --- |
 | Empty `profile_path=` or omitted key | Both slots and any changed selector disappear on exit | Starts fresh |
-| Overnight trial using `/tmp/profile-{line}.bin` | The first line can reload `/tmp/profile-0.bin` if the same temporary filesystem and file still exist | OpenWrt clears this RAM-backed storage |
-| Installed template using `/etc/tcpser/profile-{line}.bin` | Reloads the saved record | Normally survives a reboot on writable persistent storage. Firmware replacement and factory reset require separate planning. |
-
-In the recorded r6 trial, the modem recovered S95 values 3 and 47 from slots 0 and 1 after a process restart. The temporary file was 91 bytes with mode 0600. The trial used a private temporary mount that disappeared at teardown. This establishes restart behaviour only.
+| Volatile storage using `/tmp/profile-{line}.bin` | The first line can reload `/tmp/profile-0.bin` if the same temporary filesystem and file still exist | OpenWrt clears this RAM-backed storage |
+| Installed template using `/etc/kilobaud-modem/profile-{line}.bin` | Reloads the saved record | Normally survives a reboot on writable persistent storage. Firmware replacement and factory reset require separate planning. |
 
 ### When writes happen
 
@@ -106,9 +102,9 @@ Exit the disposable instance to discard its RAM-only slots. To return a normal i
 
 ## Backup, reset and recovery on OpenWrt
 
-1. **Identify the running version and paths.** The original r3 launcher reads UCI settings from `/etc/config/tcpser`, including device and speed. Its installation pins the older binary. The r6/r7 profile mechanism belongs to the newer modem. Restarting the installed r3 service after a temporary test can bring back r3. UCI section `line1` and profile index zero are separate naming conventions.
+1. **Identify the running version and paths.** Use `kilobaud-modem -V` and check the startup options for `-f`. Find `profile_path` in the [active configuration](configuration.md) and expand `{line}` for each line, starting at zero.
 2. **Back up before changing files.** Disconnect the caller and stop the process that owns the line. Copy the actual factory file and every generated profile file to a private off-device location. Include temporary files you want to retain before their mount disappears. Record the modem version, line order, launcher arguments and paths. Preserve the matching software package separately.
-3. **Check firmware backup coverage.** The r3 keep list includes `/etc/tcpser/`. Inspect `sysupgrade -l` and the resulting backup archive for each actual file. Custom paths need their own coverage. Keep a separate copy of anything under `/tmp`. A configuration backup alone cannot ensure the same modem binary will run after an upgrade.
+3. **Check firmware backup coverage.** Include `/etc/kilobaud-modem/` in the backup selection if needed. Inspect `sysupgrade -l` and the resulting backup archive for each actual file. Custom paths need their own coverage. Keep a separate copy of anything under `/tmp`. A configuration backup alone cannot ensure the same modem binary will run after an upgrade.
 4. **Choose the reset you want.** For a temporary reset use `AT&F`. To clear both slots and the saved selector, stop the owner and move that line's binary file to a backup location outside its configured path. Restart the same modem with the same factory file. The factory `startup=` setting applies again. Other lines keep their own files.
 5. **Restore with the owner stopped.** Put the matching factory file and each saved binary back at their original paths. Restore the correct service owner and private permissions, normally mode 0600 for generated files. Start the intended modem version. Check `AT&V`, the startup selector and a known register before letting a dialler initialise it.
 

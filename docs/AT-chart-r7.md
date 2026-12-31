@@ -1,8 +1,8 @@
-# KiloBaud-Modem r7 AT command chart
+# KiloBaud-Modem v0.2.0 AT command chart
 
 [README](../README.md) · [Full reference and example replies](AT-reference-r7.md) · [Profile storage](AT-profiles-r7.md) · [S-registers](AT-registers-r7.md)
 
-This chart describes the r7 interpreter with the [supplied settings](../config/modem.conf), `-s 57600` and simulator mode (`-Z`). Type a command followed by Enter unless indicated. Examples assume text results (`Q0V1`). An `OK` acknowledges a command. It can mean three different things even in a single Windows initialisation string.
+This chart describes the modem with the [supplied settings](../config/modem.conf), `-s 57600` and simulator mode (`-Z`). Type a command followed by Enter unless indicated. Examples assume text results (`Q0V1`). An `OK` acknowledges a command. It can mean three different things even in a single Windows initialisation string.
 
 | Example | Reply | What changed? |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Physical line control depends on the driver and cable. IP232 carries virtual DTR
 | `ATV0`, `ATV1` | Implemented | Numeric or text results. Success is `0` or `OK`. |
 | `ATW0`–`ATW2` | Partial | Select rate source or extra connection details. Both reference rates are 57600. |
 | `ATX0`–`ATX4` | Partial | `X0` omits rate information. Busy entries give `NO CARRIER` at 0–2 and `BUSY` at 3–4. No dial-tone detection. |
-| `ATI`, `ATI0`–`ATI7`, `AT+GMI`, `AT+GMM`, `AT+GMR` | Simulated | Editable identity strings. Bare `I` uses slot 0. Use `tcpser -V` on the host for the build version. |
+| `ATI`, `ATI0`–`ATI7`, `AT+GMI`, `AT+GMM`, `AT+GMR` | Simulated | Editable identity strings. Bare `I` uses slot 0. Use `kilobaud-modem -V` on the host for the build version. |
 | `AT+GCI?`, `AT+GCI=?` | Simulated | Report the configured country or its one-item list. Default `B4` (UK). |
 | `AT+IPR?`, `AT+IPR=?` | Implemented | Report the configured fixed rate or its one-item list. The reference line gives `57600`. |
 | `AT+IFC?`, `AT+IFC=?`, `AT+IFC=2,2` | Partial | Read, list or set matched pairs. `0,0`, `1,1`, `2,2` select `&K0`, `&K4`, `&K3`. Reading `&K6` gives `ERROR`. |
@@ -63,7 +63,7 @@ Physical line control depends on the driver and cable. IP232 carries virtual DTR
 | `ATS30` | Partial | Approximate idle timeout in units of ten seconds. Zero disables it. |
 | `ATS95` | Partial | Bits 0, 2, 3 and 5 affect connection reports. Other bits only read back. Error correction and compression report `NONE`. |
 
-For each register use `?` to read or `=0` through `=255` to write. For example, `ATS95=47S95?` gives `047` and `OK`. See the [bit table](AT-registers-r7.md#s95-bit-mask). Both profile slots and the startup selector share one file per line. The supplied `profile_path` in `/etc/tcpser/modem.conf` expands to `/etc/tcpser/profile-0.bin` on line zero. Empty `profile_path=` keeps them in memory until the process exits. See [what gets saved](AT-profiles-r7.md).
+For each register use `?` to read or `=0` through `=255` to write. For example, `ATS95=47S95?` gives `047` and `OK`. See the [bit table](AT-registers-r7.md#s95-bit-mask). Both profile slots and the startup selector share one file per line. The supplied `profile_path` in `/etc/kilobaud-modem/modem.conf` expands to `/etc/kilobaud-modem/profile-0.bin` on line zero. Empty `profile_path=` keeps them in memory until the process exits. See [what gets saved](AT-profiles-r7.md).
 
 ## Compatibility tokens and errors
 
@@ -77,4 +77,4 @@ For each register use `?` to read or `=0` through `=255` to write. For example, 
 | `ATL4`, `ATI8`, `AT&K2`, `ATS31?`, `ATS95=256`, `AT&W2` | Unsupported | `ERROR` for invalid values, registers or slots. |
 | `AT+IPR=57600`, `AT+GCI=B4`, `AT+IFC=1,2`, `AT+FCLASS=1` | Unsupported | `ERROR` for rate or country changes, unequal flow modes, fax or voice. |
 
-Send extended queries separately. Basic commands run left to right, so a later error can leave an earlier change in force. This chart summarises the [parser](../src/getcmd.c) and [handlers](../src/modem_core.c). The [test log](../results/vm.log) covers selected sequences. See [evidence and limits](AT-reference-r7.md#evidence-and-limits) for the distinction between scripted and physical tests.
+Send extended queries separately. Basic commands run left to right, so a later error can leave an earlier change in force. This chart summarises the [parser](../src/getcmd.c) and [handlers](../src/modem_core.c).

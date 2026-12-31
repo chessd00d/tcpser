@@ -1,4 +1,4 @@
-// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See README.md.
 #include <stdio.h>
 
 #include <sys/socket.h>   // for recv...

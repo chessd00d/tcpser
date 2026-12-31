@@ -1,8 +1,8 @@
 # Checking the modem with `AT$STATUS`
 
-KiloBaud-Modem r6 adds a local command for inspecting a line without opening its serial port a second time. Another open can change carrier on a Keyspan. Use the terminal on the **client end of the cable** with the modem in command mode. Type `AT$STATUS` and press Enter. Do not send this command directly into PPP data.
+Use `AT$STATUS` to inspect a line without opening its serial port a second time. Another open can change carrier on a Keyspan. Use the terminal on the **client end of the cable** with the modem in command mode. Type `AT$STATUS` and press Enter. Do not send this command directly into PPP data.
 
-The packaged factory settings in [modem.conf](../config/modem.conf) use `diagnostics=1`. Set `diagnostics=0` in `/etc/tcpser/modem.conf` and restart the modem after disconnecting to have the command return `ERROR`. The output includes public identity strings from `ati0` and `ati4`. Leave a string empty to omit the line. Keep secrets out of both strings. The report omits phone numbers, network destinations, device paths, credentials and traffic contents.
+The packaged factory settings in [modem.conf](../config/modem.conf) use `diagnostics=1`. Set `diagnostics=0` in `/etc/kilobaud-modem/modem.conf` and restart the modem after disconnecting to have the command return `ERROR`. The output includes public identity strings from `ati0` and `ati4`. Leave a string empty to omit the line. Keep secrets out of both strings. The report omits phone numbers, network destinations, device paths, credentials and traffic contents.
 
 ## Reading a reply
 
@@ -35,8 +35,6 @@ OK
 
 `NA` marks unavailable hardware on IP232. A question mark means that the TTY read failed or its rate code is unknown. Signal values reflect the modem adapter's view of the cable. They cannot establish what arrives at the far end. Counters are sampled before the first reply line and may already include the request and its echo. A successful write alone cannot prove delivery.
 
-## Command rules and VM checks
+## Command rules
 
 Use the normal matched Hayes prefix `AT` or `at`. The extension is case insensitive, so `at$sTaTuS` works. The parser reserves `$` for complete extension lines. Missing letters, spaces, arguments, a trailing question mark and mixed commands such as `ATQ1$STATUS` fail before any command on that line runs. `A/` repeats the last command and takes a new snapshot. `Q1` suppresses only the final result code. `V0` selects numeric results 0 and 4.
-
-The disconnected ARM runner uses [probe.c](../tests/probe.c) with IP232. In the guest, `/probe main` checks the entire response, increasing byte counts, malformed commands, replay, Q/V, forced carrier and an escaped active call followed by `ATO`. Look for `STATUS PASS`. The `/probe restore` case checks the edited model. On a fresh modem with diagnostics disabled, `/probe disabled` expects rejection followed by a successful `AT` and prints `STATUS DISABLED PASS`. IP232 cannot verify physical line readback, exclusive hardware access or USB driver behaviour.

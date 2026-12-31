@@ -1,4 +1,4 @@
-// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See README.md.
 // KiloBaud 2026-12-29: bounded numbers and register syntax.
 #include <limits.h>
 #include <stdio.h>

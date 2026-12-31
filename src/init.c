@@ -1,4 +1,5 @@
-// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See CHECKPOINT.md.
+// KiloBaud-Modem version display updated 2026-12-31.
+// Modified by KiloBaud-Modem, 2026-12-29. GPL-2.0-or-later. See README.md.
 #include <stdio.h>
 #include <stdlib.h>       // for exit,atoi
 #include <unistd.h>
@@ -197,8 +198,9 @@ int init(int argc,
         strncpy(cfg[i].direct_conn_num, optarg, sizeof(cfg[i].direct_conn_num));
         break;
       case 'V':
-        printf("%s (KiloBaud-Modem r7, tcpser) %s\n", argv[0], VERSION);
-        printf("Copyright (C) 2004-%s Jim Brain (tcpser@jbrain.com)\n", __DATE__ + 7);
+        puts("KiloBaud-Modem v0.2.0");
+        printf("Based on tcpser %s by Jim Brain and contributors\n", VERSION);
+        printf("Copyright (C) 2004-%s Jim Brain (tcpser@jbrain.com)\n", &__DATE__[7]);
         exit(0);
         break;
     }
@@ -213,10 +215,12 @@ int init(int argc,
     print_help(argv[0]);
   }
 
-  // A simulator launched by the existing OpenWrt service gets the installed
-  // identity. Standalone upstream invocations retain their normal defaults.
+  // Explicit -f wins. Only simulator mode searches for an installed file.
+  // An unreadable or malformed configuration must not silently select r7.
   if (!settings_path && pb_sim_endpoint[0]) {
-    const char *installed = "/etc/tcpser/modem.conf";
+    const char *installed = "/etc/kilobaud-modem/modem.conf";
+    if (access(installed, F_OK) != 0 && errno == ENOENT)
+      installed = "/etc/tcpser/modem.conf";
     if (access(installed, F_OK) == 0 || errno != ENOENT)
       settings_path = installed;
   }
