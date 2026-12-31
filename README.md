@@ -31,9 +31,36 @@ Based on tcpser 1.1.6_beta by Jim Brain and contributors
 
 Run directly from that folder or use `sudo make install` to install under `/usr/local/bin`. The [build guide](BUILDING.md) covers Clang, optimisation, debugging, cross-compiling, staged installation and uninstalling.
 
-## Build for an OpenWrt One
+## Building for OpenWrt
 
-Use an **x86-64 Ubuntu PC** to build the APK. The router only needs the finished package, its runtime dependencies and the driver for your serial adapter. If you already have a matching APK, [skip to installation](packaging/openwrt/README.md#installation).
+Use an **x86-64 Linux PC** with the [Ubuntu build packages](BUILDING.md#ubuntu-prerequisites). The router needs only the finished APK, its runtime dependencies and the driver for your serial adapter. If you already have a matching APK, [skip to installation](packaging/openwrt/README.md#installation).
+
+On the router, check `DISTRIB_RELEASE` and `DISTRIB_TARGET` in `/etc/openwrt_release` and the package architecture in `/etc/apk/arch`. Match all three before choosing an SDK. The downloads below are for **OpenWrt 25.12.7**. Each SDK runs on Linux x86-64 and builds for the target in its row.
+
+| APK architecture | OpenWrt target | Example device or platform | Official SDK (.tar.zst) |
+| --- | --- | --- | --- |
+| `aarch64_cortex-a53` | `mediatek/filogic` | OpenWrt One | [Download mediatek/filogic SDK](https://downloads.openwrt.org/releases/25.12.7/targets/mediatek/filogic/openwrt-sdk-25.12.7-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst) |
+| `aarch64_generic` | `armsr/armv8` | Generic Arm64 SystemReady | [Download armsr/armv8 SDK](https://downloads.openwrt.org/releases/25.12.7/targets/armsr/armv8/openwrt-sdk-25.12.7-armsr-armv8_gcc-14.3.0_musl.Linux-x86_64.tar.zst) |
+| `aarch64_cortex-a72` | `bcm27xx/bcm2711` | Raspberry Pi 4 | [Download bcm27xx/bcm2711 SDK](https://downloads.openwrt.org/releases/25.12.7/targets/bcm27xx/bcm2711/openwrt-sdk-25.12.7-bcm27xx-bcm2711_gcc-14.3.0_musl.Linux-x86_64.tar.zst) |
+| `aarch64_cortex-a76` | `bcm27xx/bcm2712` | Raspberry Pi 5 | [Download bcm27xx/bcm2712 SDK](https://downloads.openwrt.org/releases/25.12.7/targets/bcm27xx/bcm2712/openwrt-sdk-25.12.7-bcm27xx-bcm2712_gcc-14.3.0_musl.Linux-x86_64.tar.zst) |
+| `arm_cortex-a7_neon-vfpv4` | `ipq40xx/generic` | Linksys EA8300 | [Download ipq40xx/generic SDK](https://downloads.openwrt.org/releases/25.12.7/targets/ipq40xx/generic/openwrt-sdk-25.12.7-ipq40xx-generic_gcc-14.3.0_musl_eabi.Linux-x86_64.tar.zst) |
+| `x86_64` | `x86/64` | 64-bit x86 PC or VM | [Download x86/64 SDK](https://downloads.openwrt.org/releases/25.12.7/targets/x86/64/openwrt-sdk-25.12.7-x86-64_gcc-14.3.0_musl.Linux-x86_64.tar.zst) |
+| `mips_24kc` | `ath79/generic` | TP-Link Archer C7 v5 | [Download ath79/generic SDK](https://downloads.openwrt.org/releases/25.12.7/targets/ath79/generic/openwrt-sdk-25.12.7-ath79-generic_gcc-14.3.0_musl.Linux-x86_64.tar.zst) |
+| `mipsel_24kc` | `ramips/mt7621` | Ubiquiti EdgeRouter X | [Download ramips/mt7621 SDK](https://downloads.openwrt.org/releases/25.12.7/targets/ramips/mt7621/openwrt-sdk-25.12.7-ramips-mt7621_gcc-14.3.0_musl.Linux-x86_64.tar.zst) |
+
+These examples identify OpenWrt targets. All eight modem packages were built and tested in VMs. We have not tested v0.2.0 on these physical devices.
+
+On the build PC, run `sha256sum /path/to/downloaded-sdk.tar.zst`. Compare the digest with the one listed for that filename in the [SDK checksums](packaging/openwrt/sdk-25.12.7.sha256). Stop if they differ. Extract the verified archive in a fresh directory with `tar --zstd -xf /path/to/downloaded-sdk.tar.zst`.
+
+From the source directory, use the same Makefile for every target. Replace the path below with the extracted SDK directory containing `Config-build.in`.
+
+```sh
+make openwrt SDK=/absolute/path/to/extracted-sdk
+```
+
+The SDK selects the toolchain, compiler flags, ABI and package architecture automatically. Look in `dist/` for `kilobaud-modem-0.2.0-r2-<architecture>.apk` and its matching `.apk.sha256` file.
+
+### Build for an OpenWrt One
 
 Start in the cloned source directory above. Install the two extra utilities, then download and verify the OpenWrt 25.12.7 mediatek/filogic SDK. Run the build as your regular user.
 
@@ -53,7 +80,7 @@ sudo apt install --no-install-recommends curl zstd
 )
 ```
 
-The result is `dist/kilobaud-modem-0.2.0-r2-aarch64_cortex-a53.apk`. Keep the SDK directory for future builds. [Other architectures and package requirements](packaging/openwrt/README.md)
+The result is `dist/kilobaud-modem-0.2.0-r2-aarch64_cortex-a53.apk`. Keep the SDK directory for future builds. [OpenWrt installation and package requirements](packaging/openwrt/README.md)
 
 **Existing KiloBaud Internet users should keep r7.** The ISP package currently requires `tcpser=1.1.6_beta1-r7`. This standalone APK conflicts with it. The compatibility symlink preserves the command name only.
 

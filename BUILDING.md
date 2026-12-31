@@ -71,7 +71,7 @@ make uninstall PREFIX=/usr DESTDIR="$stage"
 
 ## OpenWrt
 
-Choose the exact [target and SDK](packaging/openwrt/README.md). Use a directory without spaces. Once the archive has been verified and extracted, the build needs no network access.
+Choose the matching [OpenWrt target and SDK download](README.md#building-for-openwrt). Use a directory without spaces. Once the archive has been verified and extracted, the build needs no network access.
 
 ```sh
 make openwrt SDK=/absolute/path/to/extracted-sdk
